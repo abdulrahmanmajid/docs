@@ -2353,6 +2353,431 @@
         ]
       }
     },
+    "/v1/agents/{agent_id}/steps/draft": {
+      "post": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Draw steps from words",
+        "description": "Draws a set of steps from a sentence (\"ask for their name and postcode, check we deliver there, take the order\"), or changes an existing set the same way (`set_id`, or the unsaved set in `current`). Returns the whole set, checked, with a short summary, what changed and notes on what is still to fill in. It never invents a tool, a phone number or a fact about the business. Nothing is saved: send the set back in `pathways` with `PATCH /v1/agents/{agent_id}` to keep it. Returns `422` (`steps_not_drawn`) when no working steps could be made. Limited to 40 an hour per workspace.\n\n**Scopes:** `agent:write`",
+        "operationId": "draftAgentSteps",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepsDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepsDraft"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "agent:write"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/steps/path": {
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Get the steps a conversation followed",
+        "description": "Returns the steps one chat conversation (`conversation_id`) or one call (`call_id`) went through, in order, with the set it followed and where it ended. A chat keeps its customer's latest walk; one from before paths were kept answers `available: false` with where it ended.\n\n**Scopes:** `agent:read`",
+        "operationId": "getAgentStepsPath",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "conversation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A chat conversation's id (needs `inbox:read`).",
+              "title": "Conversation Id"
+            },
+            "description": "A chat conversation's id (needs `inbox:read`)."
+          },
+          {
+            "name": "call_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A call's id, either form (needs `call:read`).",
+              "title": "Call Id"
+            },
+            "description": "A call's id, either form (needs `call:read`)."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepsPath"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "agent:read"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/steps/{set_id}/numbers": {
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Get numbers per step",
+        "description": "Returns, for each step of one set of steps over the last `days` days (7 by default, up to 90), how many conversations and calls reached it, went on, stopped there, were passed to a person and had to be asked again. `places` says where the numbers come from and `not_available` what they cannot say yet.\n\n**Scopes:** `agent:read`",
+        "operationId": "getAgentStepsNumbers",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Set Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "description": "How many days back to count.",
+              "default": 7,
+              "title": "Days"
+            },
+            "description": "How many days back to count."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepsNumbers"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "agent:read"
+        ]
+      }
+    },
     "/v1/tools": {
       "get": {
         "tags": [
@@ -3058,6 +3483,444 @@
           }
         },
         "description": "Deletes a tool. Send `If-Match` with its `version`. Returns `409` while a draft or published agent version still uses it.\n\n**Scopes:** `tool:write`",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "tool:write"
+        ]
+      }
+    },
+    "/v1/tools/{tool_id}/versions": {
+      "get": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "List a tool's versions",
+        "description": "Returns the tool's history, newest first: each version, when it was saved and by whom, a note such as `Restored from v3`, and the names of what it changed from the version before. The newest 50 versions are kept. Page with `limit` and `cursor`.\n\n**Scopes:** `tool:read`",
+        "operationId": "listToolVersions",
+        "parameters": [
+          {
+            "name": "tool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tool Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolVersionPage"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "tool:read"
+        ]
+      }
+    },
+    "/v1/tools/{tool_id}/versions/{version}": {
+      "get": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Get a tool version",
+        "description": "Returns what the tool was at one version. Secrets are redacted, as on the tool itself: a version holds a reference to its saved credential, never the secret.\n\n**Scopes:** `tool:read`",
+        "operationId": "getToolVersion",
+        "parameters": [
+          {
+            "name": "tool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tool Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolVersionDetail"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "tool:read"
+        ]
+      }
+    },
+    "/v1/tools/{tool_id}/versions/{version}/restore": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Restore a tool version",
+        "description": "Makes an earlier version the tool's definition again, saved as a new version on top with the note `Restored from vX`; nothing in the history is removed. It passes the same checks as an update, and agents use it from their next call or message. Send `If-Match` with the tool's current `version` and an `Idempotency-Key`. Returns `422` when the credential that version used has been deleted. A restore never brings back an old secret: a rotated key stays rotated.\n\n**Scopes:** `tool:write`",
+        "operationId": "restoreToolVersion",
+        "parameters": [
+          {
+            "name": "tool_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tool Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(W/)?\"?[0-9]+\"?$",
+              "example": "\"7\""
+            },
+            "description": "The revision you read (its `ETag`, an integer in quotes such as `\"7\"`), so a stale write is refused with 412. Required: a write without it is refused with 428."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "A unique key (a UUID works) for this request. Retrying with the same key returns the first answer instead of running twice."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolOut"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "The object's revision in quotes (e.g. `\"7\"`). Send it back as `If-Match` on a write.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[0-9]+\"$",
+                  "example": "\"7\""
+                }
+              },
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
         "security": [
           {
             "apiKey": []
@@ -27547,6 +28410,34 @@
             "description": "How many branches this agent's own configuration lists; 0 for a normal agent. An agent with branches answers chats only.",
             "default": 0
           },
+          "pathway_places": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PathwayPlace"
+            },
+            "type": "object",
+            "title": "Pathway Places",
+            "description": "Every place where the agent follows steps, with the set it follows there: keys among `phone_in`, `phone_out`, `whatsapp`, `instagram`, `messenger`, `web_chat`. A place left out talks freely (buttons under the first message do not count as steps)."
+          },
+          "pathway_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pathway Kind",
+            "description": "Older summary of `pathway_places`, kept for now: the kind of the agent's first set of steps that leads conversations (`pathway` or `phone_menu`), null when it talks freely everywhere."
+          },
+          "pathway_channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pathway Channels",
+            "description": "Older summary of `pathway_places`, kept for now: every place where it follows steps, whichever set. Empty when it follows them nowhere."
+          },
           "config": {
             "additionalProperties": true,
             "type": "object",
@@ -27859,6 +28750,23 @@
             ],
             "description": "Several branches inside this agent (WhatsApp, Instagram, Messenger): the customer picks one, and the agent answers with that branch's instructions, knowledge and tools. Empty `items` is an ordinary agent. On a call there is no branch question: the agent answers from its own instructions."
           },
+          "pathways": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array",
+                "maxItems": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pathways",
+            "description": "The agent's sets of steps, up to 12. Each is `id` (a short slug, its own within the agent; given one when left out), `name` (the owner's words, up to 60 characters; its kind when left out), `kind` (`pathway`: a conversation in order, or `phone_menu`: \"press 1 for bookings\", calls only), `start`, `nodes` (say, conversation, question, menu, branch, tool, transfer, handoff, end), `edges` (each with a `when`), `variables`, `settings`, `persona_prompt` and `channels`: the places that follow this set (`phone_in`, `phone_out`, `whatsapp`, `instagram`, `messenger`, `web_chat`). A place follows at most one set; a place no set lists talks freely from the agent's instructions. Absent or empty: an agent that talks freely everywhere. Problems come back as findings under `/pathways/<index>`."
+          },
           "pathway": {
             "anyOf": [
               {
@@ -27870,7 +28778,7 @@
               }
             ],
             "title": "Pathway",
-            "description": "The steps this agent follows (format 1): `start`, `nodes` (say, conversation, question, menu, branch, tool, transfer, handoff, end), `edges` (each with a `when`), `variables`, `settings`, `persona_prompt` and `channels`, the channels it is followed on (whatsapp, instagram, messenger today; on every other channel the agent talks freely from its instructions). Absent: an agent that talks freely everywhere. Problems come back as findings under `/pathway`."
+            "description": "Older form of `pathways`, kept for one release: a single set of steps. Sent without `pathways` it is read as one set with id `main`; sent beside `pathways` it is ignored. Reads return it as a copy of the set `main` (else the first set), so a screen that knows one set still shows it."
           },
           "voice_notes": {
             "anyOf": [
@@ -28062,6 +28970,34 @@
             "title": "Branch Count",
             "description": "How many branches this agent's own configuration lists; 0 for a normal agent. An agent with branches answers chats only.",
             "default": 0
+          },
+          "pathway_places": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PathwayPlace"
+            },
+            "type": "object",
+            "title": "Pathway Places",
+            "description": "Every place where the agent follows steps, with the set it follows there: keys among `phone_in`, `phone_out`, `whatsapp`, `instagram`, `messenger`, `web_chat`. A place left out talks freely (buttons under the first message do not count as steps)."
+          },
+          "pathway_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pathway Kind",
+            "description": "Older summary of `pathway_places`, kept for now: the kind of the agent's first set of steps that leads conversations (`pathway` or `phone_menu`), null when it talks freely everywhere."
+          },
+          "pathway_channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pathway Channels",
+            "description": "Older summary of `pathway_places`, kept for now: every place where it follows steps, whichever set. Empty when it follows them nowhere."
           }
         },
         "type": "object",
@@ -28220,6 +29156,34 @@
             "title": "Branch Count",
             "description": "How many branches this agent's own configuration lists; 0 for a normal agent. An agent with branches answers chats only.",
             "default": 0
+          },
+          "pathway_places": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PathwayPlace"
+            },
+            "type": "object",
+            "title": "Pathway Places",
+            "description": "Every place where the agent follows steps, with the set it follows there: keys among `phone_in`, `phone_out`, `whatsapp`, `instagram`, `messenger`, `web_chat`. A place left out talks freely (buttons under the first message do not count as steps)."
+          },
+          "pathway_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pathway Kind",
+            "description": "Older summary of `pathway_places`, kept for now: the kind of the agent's first set of steps that leads conversations (`pathway` or `phone_menu`), null when it talks freely everywhere."
+          },
+          "pathway_channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pathway Channels",
+            "description": "Older summary of `pathway_places`, kept for now: every place where it follows steps, whichever set. Empty when it follows them nowhere."
           },
           "config": {
             "additionalProperties": true,
@@ -39596,6 +40560,37 @@
         "title": "PageNoteRequest",
         "description": "What is on a page we flagged as mostly pictures, in the owner's words."
       },
+      "PathwayPlace": {
+        "properties": {
+          "set": {
+            "type": "string",
+            "title": "Set",
+            "description": "The set's id (`config.pathways[].id`)."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The set's name, in the owner's words."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pathway",
+              "phone_menu"
+            ],
+            "title": "Kind",
+            "description": "`pathway`: a conversation in order. `phone_menu`: \"press 1 for bookings\", calls only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "set",
+          "name",
+          "kind"
+        ],
+        "title": "PathwayPlace",
+        "description": "The set of steps one place follows."
+      },
       "PersonRef": {
         "properties": {
           "user_id": {
@@ -43208,6 +44203,599 @@
         ],
         "title": "StatusOut"
       },
+      "StepNumbers": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The step's id."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "What the owner calls the step."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "The step's kind; null for a step the set no longer has."
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed",
+            "description": "A step conversations went through that the set no longer has."
+          },
+          "reached": {
+            "type": "integer",
+            "title": "Reached",
+            "description": "Conversations that got to this step."
+          },
+          "went_on": {
+            "type": "integer",
+            "title": "Went On",
+            "description": "Of those, how many moved on to another step."
+          },
+          "stopped_here": {
+            "type": "integer",
+            "title": "Stopped Here",
+            "description": "Still waiting at this step, with the customer quiet (a chat: 30 minutes; a call: they hung up)."
+          },
+          "handed_to_person": {
+            "type": "integer",
+            "title": "Handed To Person",
+            "description": "Passed to a person at this step."
+          },
+          "asked_again": {
+            "type": "integer",
+            "title": "Asked Again",
+            "description": "Conversations in which this step had to ask again."
+          },
+          "finished_here": {
+            "type": "integer",
+            "title": "Finished Here",
+            "description": "The steps ended at this step, as drawn."
+          },
+          "to_assistant": {
+            "type": "integer",
+            "title": "To Assistant",
+            "description": "The assistant took over from this step and talked freely."
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress",
+            "description": "At this step right now."
+          },
+          "by_place": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Place",
+            "description": "`reached`, per place."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "removed",
+          "reached",
+          "went_on",
+          "stopped_here",
+          "handed_to_person",
+          "asked_again",
+          "finished_here",
+          "to_assistant",
+          "in_progress",
+          "by_place"
+        ],
+        "title": "StepNumbers"
+      },
+      "StepOnPath": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed",
+            "description": "The set no longer has this step."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "removed"
+        ],
+        "title": "StepOnPath"
+      },
+      "StepsDraft": {
+        "properties": {
+          "set": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Set",
+            "description": "The whole set of steps (`config.pathways[]` shape), tidied, with no problems that would stop it being saved for that kind and place. Nothing is saved: send it back in `pathways` to keep it."
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "One to four short sentences on what was drawn or changed."
+          },
+          "changes": {
+            "$ref": "#/components/schemas/StepsDraftChanges",
+            "description": "What differs from the set it started from."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "What the owner still has to fill in, e.g. \"Add the number for the front desk\"."
+          }
+        },
+        "type": "object",
+        "required": [
+          "set",
+          "summary",
+          "changes",
+          "notes"
+        ],
+        "title": "StepsDraft"
+      },
+      "StepsDraftChanges": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added",
+            "description": "Ids of steps that are new."
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed",
+            "description": "Ids of steps whose wording or settings changed (not where they sit)."
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed",
+            "description": "Ids of steps that are gone."
+          },
+          "paths_changed": {
+            "type": "boolean",
+            "title": "Paths Changed",
+            "description": "Whether any path between steps, or the first step, changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "changed",
+          "removed",
+          "paths_changed"
+        ],
+        "title": "StepsDraftChanges"
+      },
+      "StepsDraftRequest": {
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Words",
+            "description": "What the owner typed: \"Ask for their name and postcode, check we deliver there, take the order\", or a change to steps that exist: \"add a step asking about allergies\"."
+          },
+          "set_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Id",
+            "description": "Edit this set of steps (`config.pathways[].id`). Leave it out to draw a new set."
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pathway",
+                  "phone_menu"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "For a new set. Left out: `pathway`, or `phone_menu` when the place is a call and the words describe pressing keys. A phone menu asked for on a chat is drawn as steps with buttons."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "phone_in",
+                  "phone_out",
+                  "whatsapp",
+                  "instagram",
+                  "messenger",
+                  "web_chat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "description": "Where the steps will answer. It decides the wording: the caller and keys on calls, the customer and buttons on chats."
+          },
+          "current": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current",
+            "description": "The set as the builder holds it right now, unsaved. It is what gets edited, in place of the saved one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "words"
+        ],
+        "title": "StepsDraftRequest"
+      },
+      "StepsNumbers": {
+        "properties": {
+          "set": {
+            "$ref": "#/components/schemas/StepsSetRef"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "since": {
+            "type": "string",
+            "title": "Since",
+            "description": "Start of the period (ISO 8601)."
+          },
+          "until": {
+            "type": "string",
+            "title": "Until",
+            "description": "End of the period (ISO 8601)."
+          },
+          "conversations": {
+            "type": "integer",
+            "title": "Conversations",
+            "description": "Conversations and calls that walked this set in the period."
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepNumbers"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "The set's steps in their order, then steps it no longer has."
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/StepsPlaceCoverage"
+            },
+            "type": "array",
+            "title": "Places",
+            "description": "Where the numbers come from, place by place."
+          },
+          "not_available": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Available",
+            "description": "What these numbers cannot say yet, in plain words."
+          },
+          "capped": {
+            "type": "boolean",
+            "title": "Capped",
+            "description": "True when there was more to read than one answer reads; the numbers are then a floor."
+          }
+        },
+        "type": "object",
+        "required": [
+          "set",
+          "days",
+          "since",
+          "until",
+          "conversations",
+          "steps",
+          "places",
+          "not_available",
+          "capped"
+        ],
+        "title": "StepsNumbers"
+      },
+      "StepsPath": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "conversation",
+              "call"
+            ],
+            "title": "Source"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "phone_in",
+                  "phone_out",
+                  "whatsapp",
+                  "instagram",
+                  "messenger",
+                  "web_chat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepsSetRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The set it followed; null when it followed no steps."
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Whether a path is known."
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "Whether `path` is the whole walk from its first step."
+          },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Path",
+            "description": "The step ids, in the order it went through them."
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOnPath"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "The same steps, with what the owner calls them."
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepsPathEnd"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where it ended."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why a path is missing or partial, in plain words."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "id",
+          "available",
+          "complete",
+          "path",
+          "steps"
+        ],
+        "title": "StepsPath"
+      },
+      "StepsPathEnd": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "stopped",
+              "ended",
+              "handed_off",
+              "transferred"
+            ],
+            "title": "Status",
+            "description": "`waiting`: at a step now. `stopped`: left waiting there. `ended`: the steps finished. `handed_off`: the assistant took over. `transferred`: passed to a person."
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step",
+            "description": "The step it ended at, when known."
+          },
+          "words": {
+            "type": "string",
+            "title": "Words",
+            "description": "The same, as a sentence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "words"
+        ],
+        "title": "StepsPathEnd"
+      },
+      "StepsPlaceCoverage": {
+        "properties": {
+          "place": {
+            "type": "string",
+            "enum": [
+              "phone_in",
+              "phone_out",
+              "whatsapp",
+              "instagram",
+              "messenger",
+              "web_chat"
+            ],
+            "title": "Place"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The place, in the owner's words."
+          },
+          "used": {
+            "type": "boolean",
+            "title": "Used",
+            "description": "Whether this set is listed on the place today."
+          },
+          "included": {
+            "type": "boolean",
+            "title": "Included",
+            "description": "Whether conversations from this place are counted."
+          },
+          "conversations": {
+            "type": "integer",
+            "title": "Conversations",
+            "description": "How many were counted from it in the period."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "What is counted from this place."
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "name",
+          "used",
+          "included",
+          "conversations",
+          "note"
+        ],
+        "title": "StepsPlaceCoverage"
+      },
+      "StepsSetRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The set's name; null when the agent no longer has the set."
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pathway",
+                  "phone_menu"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "exists": {
+            "type": "boolean",
+            "title": "Exists",
+            "description": "False when the agent no longer has this set.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "StepsSetRef"
+      },
       "StudioEditor": {
         "properties": {
           "user_id": {
@@ -44767,6 +46355,79 @@
         "title": "ToolCredentialPage",
         "description": "A page of tool credentials, newest first."
       },
+      "ToolDefinition": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "api",
+              "mcp_server",
+              "google_sheets",
+              "piece_action"
+            ],
+            "title": "Kind",
+            "description": "`api`, `mcp_server`, `google_sheets` or `piece_action`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The function name the agent called."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "When the agent should use it."
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "A grouping label."
+          },
+          "tool_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tool Schema",
+            "description": "The tool's definition then. Secrets are redacted."
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Free-form labels."
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "False when it was switched off."
+          },
+          "credential_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential Id",
+            "description": "The saved secret it signed in with, if any."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "description",
+          "category",
+          "tool_schema",
+          "tags",
+          "is_active"
+        ],
+        "title": "ToolDefinition",
+        "description": "What a tool was at one version. Secrets are redacted, as on the tool itself."
+      },
       "ToolInvocation": {
         "properties": {
           "id": {
@@ -45642,6 +47303,216 @@
         ],
         "title": "ToolTestResult",
         "description": "What a test run did. Which fields appear depends on the tool's kind."
+      },
+      "ToolVersion": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The tool's `version` this entry is the definition of."
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "When this version was saved (ISO 8601)."
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolVersionActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who saved it. Null for versions from before history was kept."
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note",
+            "description": "Why it changed, when it wasn't an ordinary edit, e.g. `Restored from v3`."
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed",
+            "description": "The names of what differs from the version before: the tool's own fields (`name`, `description`, `category`, `tags`, `is_active`, `credential_id`) and each part of its definition as `tool_schema.<key>` (`tool_schema.url`, `tool_schema.parameters`, \u2026). Empty for the first version; null when the version before it is no longer kept."
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "description": "True for the version the tool is at now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "created_at",
+          "is_current"
+        ],
+        "title": "ToolVersion",
+        "description": "One entry of a tool's history."
+      },
+      "ToolVersionActor": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`user` (a person), `service_account` (an API key) or `system`."
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "The person's id, when a person made it."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Their name at the time, when known."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ToolVersionActor",
+        "description": "Who made a version."
+      },
+      "ToolVersionDetail": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The tool's `version` this entry is the definition of."
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "When this version was saved (ISO 8601)."
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolVersionActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who saved it. Null for versions from before history was kept."
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note",
+            "description": "Why it changed, when it wasn't an ordinary edit, e.g. `Restored from v3`."
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed",
+            "description": "The names of what differs from the version before: the tool's own fields (`name`, `description`, `category`, `tags`, `is_active`, `credential_id`) and each part of its definition as `tool_schema.<key>` (`tool_schema.url`, `tool_schema.parameters`, \u2026). Empty for the first version; null when the version before it is no longer kept."
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "description": "True for the version the tool is at now."
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ToolDefinition",
+            "description": "The tool as it was at this version."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "created_at",
+          "is_current",
+          "definition"
+        ],
+        "title": "ToolVersionDetail",
+        "description": "One version of a tool, with its definition."
+      },
+      "ToolVersionPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ToolVersion"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "The items on this page, in the list's order."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page. Null on the last page. Opaque: don't parse it."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "True when another page follows this one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "has_more"
+        ],
+        "title": "ToolVersionPage",
+        "description": "A page of a tool's versions, newest first."
       },
       "TranscriptTurn": {
         "properties": {
@@ -46956,6 +48827,23 @@
             "title": "Lessons",
             "description": "Replaces only the agent's lessons (`config.lessons`, up to 15: the team's corrections from Test); null or [] removes them. Saved as a draft, never published by itself. Can't be sent with `config`."
           },
+          "pathways": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array",
+                "maxItems": 12
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pathways",
+            "description": "Replaces only the agent's sets of steps (`config.pathways`, see `AgentSpec.pathways`): the whole list, up to 12, each set with its `id`, `name`, steps and `channels` (the places that follow it). A place a set no longer lists talks freely again; null or [] removes every set. Saved as a draft, never published by itself: steps still being built may hold problems (findings under `/pathways/<index>`), and publishing refuses them. Refused at once: two sets with one id, or one place listed by two sets. Saved tools the steps use are attached to the agent. Can't be sent with `config` or `pathway`."
+          },
           "pathway": {
             "anyOf": [
               {
@@ -46967,7 +48855,7 @@
               }
             ],
             "title": "Pathway",
-            "description": "Replaces only the steps the agent follows (`config.pathway`, see `AgentSpec.pathway`); null removes them, and the agent talks freely again. Saved as a draft, never published by itself: a pathway still being built may hold problems (findings under `/pathway`), and publishing refuses them. Can't be sent with `config`."
+            "description": "Older form of `pathways`, kept for one release: replaces one set of steps, the one `config.pathway` shows (the set with id `main`, else the agent's first set; it keeps its id and name), and leaves any other set as it is; null removes that set. An agent with no steps gets it as its first set, `main`. Saved as a draft, like `pathways`. Can't be sent with `config` or `pathways`."
           }
         },
         "additionalProperties": false,
