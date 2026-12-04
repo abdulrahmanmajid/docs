@@ -1,57 +1,65 @@
 ---
 title: "Plans and billing"
-description: "Kallabot's plans, how minutes are bought and topped up, and where to manage your card and invoices."
+description: "Kallabot's plans, what calls and chats cost, how credit is bought and topped up, add-ons, and where to manage your card and invoices."
 icon: "credit-card"
 ---
 
-Kallabot has three plans. Current prices are on [kallabot.com/pricing](https://kallabot.com/pricing).
+Your workspace holds **credit**, in your billing currency. Calls, chat replies and everything else your agents do spend from it at a clear price. Current prices are on [kallabot.com/pricing](https://kallabot.com/pricing).
 
 <CardGroup cols={3}>
   <Card title="Agent" icon="user-round">
-    **Free to start**, with 30 starter minutes. After that you pay **$0.12 a minute**, prepaid: buy minutes before you use them.
+    **Pay as you go.** Start with **$3.60 of credit to try**, then top up when you need more. Calls **$0.12 a minute**, chat replies **half a cent each**.
   </Card>
   <Card title="Brokerage" icon="building-2">
-    For teams. **5 seats and 2,500 minutes every month**, and extra minutes at **$0.09**. Start with a 14-day trial, with no card needed and 30 minutes to try.
+    **$499 a month**, with **$225 of calls and chats included every month** and **5 seats**. Calls **$0.09 a minute**, chat replies half a cent each. Start with a 14-day trial, no card needed.
   </Card>
   <Card title="Enterprise" icon="briefcase">
-    A contract built with our sales team, for larger organisations, with minutes **from $0.06**. Email [contact@kallabot.com](mailto:contact@kallabot.com).
+    A contract built with our sales team, for larger organisations, with calls **from $0.06 a minute**. Email [contact@kallabot.com](mailto:contact@kallabot.com).
   </Card>
 </CardGroup>
 
-Prices are in US dollars. You can switch to UAE dirhams (AED) until your first charge; after that, your currency stays the same.
+Prices are in US dollars. You can switch to UAE dirhams (AED) or pounds (GBP) until your first charge; after that, your currency stays the same.
+
+## What things cost
+
+- **Calls:** your plan's price a minute, charged by the second of talk time (rounded up to the cent once per call). Calls over your own phone line and number cost **$0.05 a minute** on any plan.
+- **Chat replies:** **half a cent** for each reply your agent sends on WhatsApp, Instagram, Messenger or your website chat. Your teammates' replies are free. If a reply can't be delivered, its charge is given back.
+- **Comment replies:** a private reply your agent sends to an Instagram or Facebook comment costs the same as a chat reply.
+- **WhatsApp's own fee:** Meta charges its message fees to your own WhatsApp account, not to Kallabot credit.
 
 ## The Brokerage trial
 
 <Steps>
-  <Step title="Start the trial">No card needed. You get 30 minutes to try everything.</Step>
-  <Step title="Add a card before it ends">Your Brokerage plan carries on when the trial ends, with its full monthly minutes.</Step>
+  <Step title="Start the trial">No card needed. You get $2.70 of credit to try everything.</Step>
+  <Step title="Add a card before it ends">Your Brokerage plan carries on when the trial ends, with its full monthly credit.</Step>
   <Step title="Or let it end">If no card is added by the end of the 14 days, the trial cancels on its own. Nothing is charged.</Step>
 </Steps>
 
-## Buying minutes
+## Topping up
 
-- **Minute packs** come in 100, 500 or 2,000 minutes, priced at your plan's rate per minute.
-- **Auto top-up** buys a pack for you when your balance runs low, so calls never stop. Choose when it kicks in and which pack it buys.
-- **Extra seats** can be added to a Brokerage plan when your team grows.
+- **Pick an amount:** type any amount from **$10 to $5,000** (AED 40 or £10 minimum), or pick $20, $50, $100, $250, $500 or $1,000.
+- **Bonus credit:** your **first top-up gets 20% extra**. Top up **$250 or more** and get **10% extra**, or **$1,000 or more** for **15% extra**. The larger bonus applies, never both.
+- **Auto top-up** adds credit for you when it drops under an amount you choose, so calls and chats never stop. It is switched on when you first add a card, and you can change or turn it off any time.
+- **Credit doesn't expire while you use Kallabot.** If an account has no activity for 12 months, its credit may expire. It isn't refundable. Activity means any call, chat, top-up, sign-in or API use; we email you 30 days before anything could expire, and the billing page shows it too.
 
-Minutes go into your workspace's pool. From there you can share them out to your team. See [Minutes](/guides/minutes).
+Credit goes into your workspace. From there you can share it out to your team. See [Credit and your team](/guides/minutes).
 
-## Your own carrier and number
+## Add-ons
 
-Calls over your own carrier, from your own number, cost **$0.05 a minute** on any plan. You pay by using fewer pool minutes: each minute uses 0.05 ÷ your plan's rate, so about 0.42 of a pool minute on Agent and 0.56 on Brokerage.
+One-off help from our team, paid by card: **Agent review** ($299), **Expert setup** ($499) and the **Launch package** ($999, with expert setup, $180 of credit and a number for 3 months). Buy them from **Billing** and our team gets in touch to start.
 
 ## Phone numbers
 
-Brokerage and Enterprise include your first number free. Other numbers cost our monthly carrier price plus 30%, billed monthly, and on the free Agent plan you need a card on file to get one. Numbers you bring yourself are free.
+Brokerage and Enterprise include your first number free. Other numbers cost our monthly carrier price plus 30%, billed monthly, and on the Agent plan you need a card on file to get one. Numbers you bring yourself are free.
 
 ## Monthly or yearly
 
-Pay for your plan monthly or yearly. On a yearly plan, your plan's minutes still arrive **every month**.
+Pay for your plan monthly or yearly. On a yearly plan, your plan's credit still arrives **every month**.
 
 ## Card and invoices
 
-Your card, billing details and invoices are managed in Stripe's secure billing portal. Open it from **Billing** in the app. Who can see and change billing depends on their [role](/guides/team#roles).
+Your cards, billing details, payments and invoices are all on the **Billing** page in the app. Who can see and change billing depends on their [role](/guides/team#roles).
 
 <Info>
-  Developers: billing is in the API too (plans, the billing summary, invoices, checkout links, auto top-up and your billing currency). See the **Billing** section of the [API reference](/api-reference/introduction).
+  Developers: billing is in the API too (plans, the billing summary, top-ups, add-ons, invoices, auto top-up and your billing currency). See the **Billing** section of the [API reference](/api-reference/introduction).
 </Info>
