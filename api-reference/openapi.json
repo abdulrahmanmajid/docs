@@ -35756,6 +35756,18 @@
             ],
             "title": "Level",
             "description": "`stopped`: at or below the grace; new calls and chat replies wait for a top-up."
+          },
+          "promo": {
+            "type": "integer",
+            "title": "Promo",
+            "description": "Free credit to try (part of the balance, minor units): used first on calls and chats, never on phone numbers or add-ons, not refundable.",
+            "default": 0
+          },
+          "paid": {
+            "type": "integer",
+            "title": "Paid",
+            "description": "Paid and staff credit available (minor units): can also pay for phone numbers.",
+            "default": 0
           }
         },
         "type": "object",
@@ -44506,10 +44518,13 @@
               "call",
               "chat",
               "message",
+              "promo",
+              "staff",
+              "number",
               "other"
             ],
             "title": "Kind",
-            "description": "`plan`: the plan's minutes for a period; `trial`: the free trial's; `starter`: the minutes a new workspace opened with; `pack` / `auto_topup`: bought; `addon`: came with an add-on (the Launch package); `to_member` / `from_member`: handed to or back from a person's own allowance; `call` / `chat` / `message`: usage, only with `include_usage=true`."
+            "description": "`plan`: the plan's minutes for a period; `trial`: the free trial's; `starter`: the minutes a new workspace opened with; `pack` / `auto_topup`: bought; `addon`: came with an add-on (the Launch package); `promo`: free credit to try (spent first on calls and chats, never on numbers); `staff`: staff credit; `number`: a phone number paid from credit; `to_member` / `from_member`: handed to or back from a person's own allowance; `call` / `chat` / `message`: usage, only with `include_usage=true`."
           },
           "ledger_kind": {
             "type": "string",
@@ -46079,6 +46094,37 @@
         ],
         "title": "NumberCountryPage"
       },
+      "NumberCreditOut": {
+        "properties": {
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Paid credit available, minor units (free credit to try never counts)."
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "What paying from credit takes now: a month, minor units of `currency`."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "can_pay": {
+            "type": "boolean",
+            "title": "Can Pay",
+            "description": "Enough paid credit, in the number's currency, right now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "amount",
+          "currency",
+          "can_pay"
+        ],
+        "title": "NumberCreditOut"
+      },
       "NumberLine": {
         "properties": {
           "id": {
@@ -46710,6 +46756,17 @@
             ],
             "title": "Payment Intent Id",
             "description": "With `e164`: a payment already authorised for this number and not used yet."
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberCreditOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Paying from paid credit instead (a month up front, then monthly from credit; buy with `pay_from_credit: true`). Null when the number is free or unpriced."
           }
         },
         "type": "object",
@@ -49403,6 +49460,12 @@
             ],
             "title": "Payment Intent Id",
             "description": "The payment for this number from `POST /v1/billing/charges` (`kind: number`), authorised and not used yet. Needed when the number costs something today (`GET /v1/billing/numbers/quote` \u2192 `due_now`); taken once the number is bought, released if not."
+          },
+          "pay_from_credit": {
+            "type": "boolean",
+            "title": "Pay From Credit",
+            "description": "Pay for the number from the workspace's PAID credit instead of a card: a month up front, then monthly from credit (quote \u2192 `credit.can_pay`). Free credit to try can't pay for numbers. 402 `payment_required` when paid credit is short.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -53481,6 +53544,18 @@
               }
             ],
             "description": "The money balance (since 4 Dec 2026)."
+          },
+          "staff_comped": {
+            "type": "boolean",
+            "title": "Staff Comped",
+            "description": "A Kallabot staff workspace: its plan has no subscription and is never charged.",
+            "default": false
+          },
+          "numbers_renew_from_credit": {
+            "type": "boolean",
+            "title": "Numbers Renew From Credit",
+            "description": "Numbers paid from credit renew from paid credit each month; off (or short) = the saved card.",
+            "default": true
           },
           "pool": {
             "$ref": "#/components/schemas/PoolOut"
