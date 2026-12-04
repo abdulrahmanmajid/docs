@@ -22174,7 +22174,7 @@
           "Billing"
         ],
         "summary": "Change subscription",
-        "description": "Switches between monthly and yearly billing (charged now, prorated) or sets `cancel_at_period_end`. Returns the billing summary; when the bank wants to confirm the charge, `client_secret` is set: finish it with Stripe.js `handleNextAction`, and the switch waits until then. `409` when there is no subscription.\n\n**Scopes:** `billing:write`",
+        "description": "Switches between monthly and yearly billing (charged now, prorated), sets `cancel_at_period_end`, pauses a monthly plan for one or two bills (`pause_cycles`: no plan charge and no plan credit while paused; the summary's `paused_until` says until when) or ends a pause (`resume: true`). Returns the billing summary; when the bank wants to confirm the charge, `client_secret` is set: finish it with Stripe.js `handleNextAction`, and the switch waits until then. `409` when there is no subscription, or when a change isn't allowed (pausing a trial, an unpaid, cancelling or yearly plan; pausing again or switching interval while paused).\n\n**Scopes:** `billing:write`",
         "operationId": "updateSubscription",
         "parameters": [
           {
@@ -35535,6 +35535,17 @@
             "type": "integer",
             "title": "Spent This Month Minutes",
             "default": 0
+          },
+          "last_topup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastTopUpOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest automatic top-up that went through."
           }
         },
         "type": "object",
@@ -44261,6 +44272,30 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Label"
+      },
+      "LastTopUpOut": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "Minor units of `currency`."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "currency",
+          "at"
+        ],
+        "title": "LastTopUpOut"
       },
       "LedgerPage": {
         "properties": {
@@ -53316,6 +53351,34 @@
               }
             ],
             "title": "Cancel At Period End"
+          },
+          "pause_cycles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Cycles",
+            "description": "Skip this many monthly plan bills (no plan charge and no plan credit); agents keep answering from the credit. Monthly plans in good standing only."
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume",
+            "description": "`true` ends a pause: billing carries on from the next renewal."
           }
         },
         "additionalProperties": false,
@@ -53395,6 +53458,18 @@
           "cancel_at_period_end": {
             "type": "boolean",
             "title": "Cancel At Period End"
+          },
+          "paused_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Until",
+            "description": "Plan billing is paused (no plan charge, no plan credit) until this moment."
           },
           "payment_state": {
             "type": "string",
@@ -53548,7 +53623,7 @@
           "staff_comped": {
             "type": "boolean",
             "title": "Staff Comped",
-            "description": "A Kallabot staff workspace: its plan has no subscription and is never charged.",
+            "description": "A staff workspace (ours): its plan has no subscription and is never charged.",
             "default": false
           },
           "numbers_renew_from_credit": {
