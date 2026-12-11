@@ -99,7 +99,7 @@ client.knowledge.sources.create(file=Path("treatments.pdf"), name="Treatments an
 | `text` | JSON: `name`, `text` | Up to 200,000 characters. `truncated: true` in the response means it was cut at the limit. |
 | `url` | JSON: `url`, optional `name` | Up to 20 pages of the same site are read, starting from `url`. |
 | `sheet` | JSON: `url`, optional `sheet`, `name` | A Google Sheet anyone with the link can view. `sheet` picks a tab by name; default is the tab the link opens, else the first. |
-| `file` | Multipart: `file`, optional `name` | PDF, Word (`.docx`), text, Markdown, CSV or HTML, up to 10 MB. |
+| `file` | Multipart: `file`, optional `name` | PDF, Word (`.docx`), text, Markdown, CSV or HTML, up to 25 MB (`max_file_bytes` from `GET /v1/knowledge/limits`). The free Solo plan holds 10 uploaded files (`403 solo_document_limit` past that); websites, sheets and text don't count, and Team has no cap. |
 
 The source is read before the request returns, so a page or file that can't be read is refused rather than saved. The answer is `201`:
 
@@ -140,6 +140,7 @@ Put the source's `id` in the agent's `config.knowledge.ids`, then publish. See [
 | Endpoint | What it does |
 | --- | --- |
 | `GET /v1/knowledge/sources` | The library, newest first, without each source's text. Each source lists the agents that use it. Filter with `kind`; page with `limit` and `cursor`. |
+| `GET /v1/knowledge/limits` | The largest file you can upload (`max_file_bytes`), and your plan's cap with what is used: `solo` on the free Solo plan (documents), `trial` while a plan is in its trial (documents and pages). Each is null when it doesn't apply. |
 | `GET /v1/knowledge/sources/{source_id}` | One source in full. |
 | `PATCH /v1/knowledge/sources/{source_id}` | Rename it (`name`), or replace the `text` of a pasted-text source. |
 | `DELETE /v1/knowledge/sources/{source_id}` | Delete it. Agents that used it stop straight away; `used_by` lists them. |
