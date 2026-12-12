@@ -57,6 +57,7 @@
             "pages": [
               "guides/agents",
               "guides/knowledge",
+              "guides/customer-memory",
               "guides/tools"
             ]
           },

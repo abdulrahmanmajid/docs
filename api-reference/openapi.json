@@ -15857,22 +15857,6 @@
             "description": "A user id, `me` or `none`."
           },
           {
-            "name": "vip",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Vip"
-            }
-          },
-          {
             "name": "has_phone",
             "in": "query",
             "required": false,
@@ -16116,7 +16100,7 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "description": "Returns your contacts. With `q` it searches (name, number, email, company, tags and what you know about them; `fatma` finds Fatima, Arabic and Latin spellings meet) and returns the best 50 with `mode: search`. Without it, it pages in your order (`sort`: `last_contact`, `name`, `created`) with `limit` (up to 200) and `cursor`. Filter by `tag` (repeat for all of them), `stage`, `owner` (`me`, a user id or `none`), `vip`, `has_phone`, `status`, dates, a saved `segment_id` or your own `rules`. Phone numbers and emails are masked unless the key has `contact:reveal` and the workspace allows whole numbers; searching by number needs at least 7 digits without it. `total_estimate` is on the first page, capped at 10,000.\n\n**Scopes:** `contact:read`",
+        "description": "Returns your contacts. With `q` it searches (name, number, email, company, tags and what you know about them; `fatma` finds Fatima, Arabic and Latin spellings meet) and returns the best 50 with `mode: search`. Without it, it pages in your order (`sort`: `last_contact`, `name`, `created`) with `limit` (up to 200) and `cursor`. Filter by `tag` (repeat for all of them), `stage`, `owner` (`me`, a user id or `none`), `has_phone`, `status`, dates, a saved `segment_id` or your own `rules`. Phone numbers and emails are masked unless the key has `contact:reveal` and the workspace allows whole numbers; searching by number needs at least 7 digits without it. `total_estimate` is on the first page, capped at 10,000. Each contact carries `memory`, a glance at what agents remember about them (how many details, how many wait for review, whether memory is paused and up to three short values), or `null` when there is nothing to say; the details themselves are `GET /v1/contacts/{contact_id}/facts`.\n\n**Scopes:** `contact:read`",
         "security": [
           {
             "apiKey": []
@@ -22284,7 +22268,7 @@
           "Contacts"
         ],
         "summary": "Create a stage",
-        "description": "Adds a stage such as New, Lead or Patient (at most 8). VIP is a separate switch on the contact. Requires `contact:manage`.\n\n**Scopes:** `contact:manage`",
+        "description": "Adds a stage such as New, Lead or Patient (at most 8). Requires `contact:manage`.\n\n**Scopes:** `contact:manage`",
         "operationId": "createContactStage",
         "parameters": [
           {
@@ -23180,7 +23164,7 @@
             "$ref": "#/components/responses/Conflict"
           }
         },
-        "description": "Saves a filter or a hand-picked group. Rules are `{\"all\": [...], \"any\": [...]}` of conditions on name, tags, stage, owner, VIP, last contact, number of calls or bookings (with `within_days`), birthday month, follow-ups, lists, opt-outs and your custom fields. Sharing with the team needs `contact:manage`. Requires `contact:write`.\n\n**Scopes:** `contact:write`",
+        "description": "Saves a filter or a hand-picked group. Rules are `{\"all\": [...], \"any\": [...]}` of conditions on name, tags, stage, owner, last contact, number of calls or bookings (with `within_days`), birthday month, follow-ups, lists, opt-outs and your custom fields. Sharing with the team needs `contact:manage`. Requires `contact:write`.\n\n**Scopes:** `contact:write`",
         "security": [
           {
             "apiKey": []
@@ -26091,7 +26075,7 @@
           "Contacts"
         ],
         "summary": "Keep Contacts in step with an app",
-        "description": "Makes a workflow in your workflows that adds or updates contacts whenever the app has a new or changed one. You connect the app in the workflow app's own sign-in; no sign-in for the app is kept on our side. Returns the secret the workflow uses, once. Contacts come in only, for now. Requires `contact:manage`.\n\n**Scopes:** `contact:manage`",
+        "description": "Makes a workflow in your workflows that adds or updates contacts whenever the app has a new or changed one. You connect the app in the workflow app's own sign-in; no sign-in for the app is kept on our side. Returns the secret the workflow uses, once. Google Contacts and Outlook can also send your contacts back out (`direction: both`); the other apps bring contacts in only. Requires `contact:manage`.\n\n**Scopes:** `contact:manage`",
         "operationId": "createContactSync",
         "parameters": [
           {
@@ -26811,6 +26795,146 @@
         ]
       }
     },
+    "/v1/contact-sync-rules": {
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Read the sync rules",
+        "description": "Returns, in plain words, what happens when an app and Contacts hold different things: the side that changed since the last sync wins, a name your team typed is never replaced, numbers and emails are only added, and a contact deleted in the app is not deleted here. Show the `text` as written.\n\n**Scopes:** `contact:read`",
+        "operationId": "getContactSyncRules",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactSyncRuleList"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "contact:read"
+        ]
+      }
+    },
     "/v1/contact-sync/{sync_id}/runs": {
       "get": {
         "tags": [
@@ -27080,13 +27204,315 @@
         ]
       }
     },
+    "/v1/contact-sync-conflicts": {
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "List sync conflicts",
+        "description": "Returns where an app and Contacts disagreed about a name, company or birthday and Contacts kept its own value. `state=open` (default) lists the ones waiting for a choice; filter by `sync_id`.\n\n**Scopes:** `contact:read`",
+        "operationId": "listContactSyncConflicts",
+        "parameters": [
+          {
+            "name": "sync_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sync Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "resolved",
+                "all"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "State"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactSyncConflictList"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "contact:read"
+        ]
+      }
+    },
+    "/v1/contact-sync-conflicts/{conflict_id}/resolve": {
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Settle a sync conflict",
+        "description": "`use: app` changes the contact to the app's value (a name is then locked against the next sync); `use: ours` keeps what Contacts has. Audited. Requires `contact:manage`.\n\n**Scopes:** `contact:manage`",
+        "operationId": "resolveContactSyncConflict",
+        "parameters": [
+          {
+            "name": "conflict_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conflict Id"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactSyncResolveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactSyncConflict"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "contact:manage"
+        ]
+      }
+    },
     "/v1/agents/{agent_id}/contact-tools": {
       "get": {
         "tags": [
           "Agents"
         ],
         "summary": "Get what an agent may do inside Contacts",
-        "description": "Returns the agent's switches for the contact tools (record a marketing opt-out, make a follow-up, leave a note, read out a verified person's own appointments) and the VIP destination, with `effective`: what really works now (for example why notes are blocked). A live setting: no publish needed. The `ETag` is the `revision`.\n\n**Scopes:** `agent:read`",
+        "description": "Returns the agent's switches for the contact tools (record a marketing opt-out, make a follow-up, leave a note, read out a verified person's own appointments), with `effective`: what really works now (for example why notes are blocked). A live setting: no publish needed. The `ETag` is the `revision`.\n\n**Scopes:** `agent:read`",
         "operationId": "getAgentContactTools",
         "parameters": [
           {
@@ -27201,7 +27627,7 @@
           "Agents"
         ],
         "summary": "Change what an agent may do inside Contacts",
-        "description": "Turn a tool off with `false` or back to its default with `true`, and choose the `vip_destination_id` (one of the agent's own call-transfer destinations) a VIP caller is passed straight to. Notes also need the agent's memory switched on. Audited. Send `If-Match` with the `revision`.\n\n**Scopes:** `agent:write`",
+        "description": "Turn a tool off with `false` or back to its default with `true`. Notes also need the agent's memory switched on. Audited. Send `If-Match` with the `revision`.\n\n**Scopes:** `agent:write`",
         "operationId": "updateAgentContactTools",
         "parameters": [
           {
@@ -30365,6 +30791,540 @@
         ],
         "x-required-scopes": [
           "contact:write"
+        ]
+      }
+    },
+    "/v1/contacts/{contact_id}/memory/preview": {
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Preview what an agent is given about a contact",
+        "description": "Returns, word for word, what `agent_id` would be given about this contact at the start of a call or chat, built by the same read a real conversation runs. Say how they reached you (`recognised_by`: `usual_number`, `whatsapp_account`, `not_recognised`) and whether they passed the quick check (`checked`). `behind_check` lists what the agent could look up after the check (kinds, never the details) and `reasons` says, in plain words, why something was left out. Read only: nothing is saved or sent.\n\n**Scopes:** `contact:read`",
+        "operationId": "previewContactMemory",
+        "parameters": [
+          {
+            "name": "contact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contact Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The agent to preview.",
+              "title": "Agent Id"
+            },
+            "description": "The agent to preview."
+          },
+          {
+            "name": "recognised_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "usual_number",
+                "whatsapp_account",
+                "not_recognised"
+              ],
+              "type": "string",
+              "description": "How the person reached you.",
+              "default": "usual_number",
+              "title": "Recognised By"
+            },
+            "description": "How the person reached you."
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "phone",
+                    "whatsapp"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Phone or WhatsApp.",
+              "title": "Channel"
+            },
+            "description": "Phone or WhatsApp."
+          },
+          {
+            "name": "checked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Pretend they passed the quick check.",
+              "default": false,
+              "title": "Checked"
+            },
+            "description": "Pretend they passed the quick check."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryPreview"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "contact:read"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/memory/try": {
+      "post": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Get a sample reply with memory",
+        "description": "One sample first reply from the agent's own model, with what it would be given about `contact_id` in its prompt. Nothing is saved, sent or booked: every tool runs read only. `reply` is null with `unavailable: true` when the model could not answer just now. Needs the right to see contacts. At most 60 an hour per workspace.\n\n**Scopes:** `agent:read`",
+        "operationId": "tryAgentMemory",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryTryBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryTryResult"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "agent:read"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/memory/test-person": {
+      "post": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Get the agent's test contact",
+        "description": "Returns the agent's hidden test contact, made on first use. Start a test web call as it (`memory_preview: {\"test_person\": true}` on `createWebCallSession`) to hear the agent remember: unlike a preview it keeps what it is told. It is never listed in Contacts. Requires `agent:write`.\n\n**Scopes:** `agent:write`",
+        "operationId": "openAgentTestPerson",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryTestPerson"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "agent:write"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Reset the agent's test contact",
+        "description": "Deletes the test contact and everything it taught the agent; the next test makes a fresh one. Requires `agent:write`.\n\n**Scopes:** `agent:write`",
+        "operationId": "resetAgentTestPerson",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "agent:write"
         ]
       }
     },
@@ -55905,18 +56865,6 @@
             "title": "Appointments",
             "description": "May read out a verified person's own upcoming appointments."
           },
-          "vip_destination_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Destination Id",
-            "description": "One of the agent's own call-transfer destinations: a VIP caller is passed straight to it."
-          },
           "effective": {
             "$ref": "#/components/schemas/AgentContactToolsEffective"
           }
@@ -55978,19 +56926,6 @@
               }
             ],
             "title": "Appointments"
-          },
-          "vip_destination_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Destination Id",
-            "description": "null clears it."
           }
         },
         "additionalProperties": false,
@@ -56002,7 +56937,7 @@
           "tools_available": {
             "type": "boolean",
             "title": "Tools Available",
-            "description": "False while Contacts or the tools are switched off for the workspace or by Kallabot."
+            "description": "False while Contacts or the tools are switched off for the workspace or for everyone."
           },
           "notes_working": {
             "type": "boolean",
@@ -56019,23 +56954,12 @@
             ],
             "title": "Notes Blocked Because",
             "description": "Why the agent cannot leave notes, in plain words (its memory switch decides)."
-          },
-          "vip_text_set": {
-            "type": "boolean",
-            "title": "Vip Text Set"
-          },
-          "vip_pass_through_possible": {
-            "type": "boolean",
-            "title": "Vip Pass Through Possible",
-            "description": "A VIP can be passed to a person only where Kallabot controls the call's bridge."
           }
         },
         "type": "object",
         "required": [
           "tools_available",
-          "notes_working",
-          "vip_text_set",
-          "vip_pass_through_possible"
+          "notes_working"
         ],
         "title": "AgentContactToolsEffective"
       },
@@ -56065,12 +56989,12 @@
               "archived"
             ],
             "title": "Status",
-            "description": "`draft` (never published), `active` (live), `suspended` (paused by Kallabot, or by its owner: see `paused`) or `archived`."
+            "description": "`draft` (never published), `active` (live), `suspended` (paused by support, or by its owner: see `paused`) or `archived`."
           },
           "paused": {
             "type": "boolean",
             "title": "Paused",
-            "description": "True when its owner paused it (`POST /v1/agents/{id}/pause`): it answers nothing until switched back on. A suspension by Kallabot is `status: suspended` with `paused: false`.",
+            "description": "True when its owner paused it (`POST /v1/agents/{id}/pause`): it answers nothing until switched back on. A suspension by support is `status: suspended` with `paused: false`.",
             "default": false
           },
           "direction": {
@@ -56960,12 +57884,12 @@
               "archived"
             ],
             "title": "Status",
-            "description": "`draft` (never published), `active` (live), `suspended` (paused by Kallabot, or by its owner: see `paused`) or `archived`."
+            "description": "`draft` (never published), `active` (live), `suspended` (paused by support, or by its owner: see `paused`) or `archived`."
           },
           "paused": {
             "type": "boolean",
             "title": "Paused",
-            "description": "True when its owner paused it (`POST /v1/agents/{id}/pause`): it answers nothing until switched back on. A suspension by Kallabot is `status: suspended` with `paused: false`.",
+            "description": "True when its owner paused it (`POST /v1/agents/{id}/pause`): it answers nothing until switched back on. A suspension by support is `status: suspended` with `paused: false`.",
             "default": false
           },
           "direction": {
@@ -57152,12 +58076,12 @@
               "archived"
             ],
             "title": "Status",
-            "description": "`draft` (never published), `active` (live), `suspended` (paused by Kallabot, or by its owner: see `paused`) or `archived`."
+            "description": "`draft` (never published), `active` (live), `suspended` (paused by support, or by its owner: see `paused`) or `archived`."
           },
           "paused": {
             "type": "boolean",
             "title": "Paused",
-            "description": "True when its owner paused it (`POST /v1/agents/{id}/pause`): it answers nothing until switched back on. A suspension by Kallabot is `status: suspended` with `paused: false`.",
+            "description": "True when its owner paused it (`POST /v1/agents/{id}/pause`): it answers nothing until switched back on. A suspension by support is `status: suspended` with `paused: false`.",
             "default": false
           },
           "direction": {
@@ -64814,10 +65738,6 @@
               }
             ]
           },
-          "vip": {
-            "type": "boolean",
-            "title": "Vip"
-          },
           "owner_user_id": {
             "anyOf": [
               {
@@ -64927,6 +65847,17 @@
             "title": "Fields",
             "description": "Custom field values flagged to show in lists."
           },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactMemoryGlance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What agents remember about this person, at a glance. Only on a list or a search, and null when nothing is remembered, nothing waits for review and memory is not paused. The details themselves are `GET /v1/contacts/{contact_id}/facts`."
+          },
           "first_name": {
             "anyOf": [
               {
@@ -64997,17 +65928,6 @@
                 "type": "null"
               }
             ]
-          },
-          "vip_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Note"
           },
           "hidden_fields": {
             "items": {
@@ -65126,7 +66046,6 @@
           "id",
           "display_name",
           "initials",
-          "vip",
           "tags",
           "status",
           "calls_count",
@@ -65675,29 +66594,6 @@
             ],
             "title": "Owner User Id"
           },
-          "vip": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip"
-          },
-          "vip_note": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Note"
-          },
           "fields": {
             "anyOf": [
               {
@@ -65804,17 +66700,6 @@
               }
             ],
             "title": "Owner Filter"
-          },
-          "vip": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip"
           },
           "tag": {
             "anyOf": [
@@ -66072,29 +66957,6 @@
               }
             ],
             "title": "Owner User Id"
-          },
-          "vip": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip"
-          },
-          "vip_note": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Note"
           },
           "fields": {
             "anyOf": [
@@ -66644,17 +67506,6 @@
               }
             ],
             "title": "Owner"
-          },
-          "vip": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip"
           },
           "has_phone": {
             "anyOf": [
@@ -68035,6 +68886,69 @@
         "title": "ContactListPage",
         "description": "Your lists, newest first."
       },
+      "ContactMemoryGlance": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "How many details agents remember about this person. Details waiting for review and the ones kept only for the quick check are not counted."
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "description": "How many details wait for your team to use or ignore them."
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "description": "True while memory is paused for this person: no agent reads or learns anything about them, and `items` is empty."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContactMemoryItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Up to three short details, one of each kind, language first. Never an email, a sensitive note or something an agent keeps to itself."
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "waiting",
+          "paused",
+          "items"
+        ],
+        "title": "ContactMemoryGlance"
+      },
+      "ContactMemoryItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "language",
+              "contact_channel_pref",
+              "contact_time_pref",
+              "interest",
+              "company",
+              "preferred_name"
+            ],
+            "title": "Key",
+            "description": "What kind of detail: the language, how they like to be reached, when, what they asked about, their company, or the name they go by."
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "The detail as agents have it. A language is its two-letter code (`ar`)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "ContactMemoryItem"
+      },
       "ContactMergeBody": {
         "properties": {
           "into": {
@@ -68921,18 +69835,6 @@
           "platform_enabled": {
             "type": "boolean",
             "title": "Platform Enabled"
-          },
-          "vip_playbook": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Playbook",
-            "description": "\"When a VIP calls\": what the agent says and does for a VIP contact. Given to the agent only when the contact is a VIP."
           }
         },
         "type": "object",
@@ -69001,19 +69903,6 @@
               }
             ],
             "title": "Retention Months"
-          },
-          "vip_playbook": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 600
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vip Playbook",
-            "description": "At most 600 characters; null or empty clears it."
           }
         },
         "additionalProperties": false,
@@ -69273,10 +70162,6 @@
               }
             ]
           },
-          "vip": {
-            "type": "boolean",
-            "title": "Vip"
-          },
           "owner_user_id": {
             "anyOf": [
               {
@@ -69385,6 +70270,17 @@
             "type": "object",
             "title": "Fields",
             "description": "Custom field values flagged to show in lists."
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactMemoryGlance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What agents remember about this person, at a glance. Only on a list or a search, and null when nothing is remembered, nothing waits for review and memory is not paused. The details themselves are `GET /v1/contacts/{contact_id}/facts`."
           }
         },
         "type": "object",
@@ -69392,7 +70288,6 @@
           "id",
           "display_name",
           "initials",
-          "vip",
           "tags",
           "status",
           "calls_count",
@@ -69784,6 +70679,136 @@
         "type": "object",
         "title": "ContactSyncColumns"
       },
+      "ContactSyncConflict": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sync_id": {
+            "type": "string",
+            "title": "Sync Id"
+          },
+          "contact_id": {
+            "type": "string",
+            "title": "Contact Id"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "name",
+              "company",
+              "birthday"
+            ],
+            "title": "Field"
+          },
+          "app_value": {
+            "type": "string",
+            "title": "App Value",
+            "description": "What the app holds. A birthday is `MM-DD` or `YYYY-MM-DD`."
+          },
+          "kept_value": {
+            "type": "string",
+            "title": "Kept Value",
+            "description": "What Contacts holds (and kept)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "used_app",
+              "kept_ours",
+              "went_away"
+            ],
+            "title": "State"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sync_id",
+          "contact_id",
+          "provider",
+          "field",
+          "app_value",
+          "kept_value",
+          "state"
+        ],
+        "title": "ContactSyncConflict"
+      },
+      "ContactSyncConflictList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ContactSyncConflict"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "The items on this page, in the list's order."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page. Null on the last page. Opaque: don't parse it."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "True when another page follows this one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "has_more"
+        ],
+        "title": "ContactSyncConflictList",
+        "description": "A page of conflicts."
+      },
       "ContactSyncConnectedBody": {
         "properties": {
           "options": {
@@ -69982,6 +71007,87 @@
         ],
         "title": "ContactSyncProviderList",
         "description": "A page of syncproviders."
+      },
+      "ContactSyncResolveBody": {
+        "properties": {
+          "use": {
+            "type": "string",
+            "enum": [
+              "app",
+              "ours"
+            ],
+            "title": "Use",
+            "description": "`app`: take the app's value now. `ours`: keep what Contacts has."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "use"
+        ],
+        "title": "ContactSyncResolveBody"
+      },
+      "ContactSyncRule": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "What can differ between an app and Contacts."
+          },
+          "rule": {
+            "type": "string",
+            "title": "Rule",
+            "description": "The rule in one short sentence."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The rule in plain words for the owner. Show it as written."
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "rule",
+          "text"
+        ],
+        "title": "ContactSyncRule"
+      },
+      "ContactSyncRuleList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ContactSyncRule"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "The items on this page, in the list's order."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page. Null on the last page. Opaque: don't parse it."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "True when another page follows this one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "has_more"
+        ],
+        "title": "ContactSyncRuleList",
+        "description": "A page of rules."
       },
       "ContactSyncRun": {
         "properties": {
@@ -71530,6 +72636,17 @@
             "title": "Test Mode",
             "description": "A test call: it may use the agent's unpublished draft.",
             "default": false
+          },
+          "memory_preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestCallMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Test calls only: talk to the agent as one of your contacts (`contact_id`, read only) or as the agent's own test contact (`test_person: true`, which keeps what it is told), so you hear what the agent remembers. Needs the right to see contacts."
           },
           "allowed_origin": {
             "anyOf": [
@@ -77596,6 +78713,62 @@
         ],
         "title": "MemoryFact"
       },
+      "MemoryPreview": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "What the agent would be given at the start, word for word; null when nothing."
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words",
+            "description": "How many words that is."
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "description": "Why something was left out or held back, in plain words."
+          },
+          "behind_check": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Behind Check",
+            "description": "What the agent could look up once the person passes the quick check: kinds, never the details."
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "description": "True when memory is paused for this person."
+          },
+          "empty": {
+            "type": "boolean",
+            "title": "Empty",
+            "description": "True when the agent would be given nothing and treat them as new."
+          }
+        },
+        "type": "object",
+        "required": [
+          "words",
+          "reasons",
+          "behind_check",
+          "paused",
+          "empty"
+        ],
+        "title": "MemoryPreview"
+      },
       "MemoryReviewItem": {
         "properties": {
           "id": {
@@ -78042,6 +79215,105 @@
           "counters"
         ],
         "title": "MemoryStats"
+      },
+      "MemoryTestPerson": {
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "title": "Contact Id",
+            "description": "The agent's hidden test contact (never listed in Contacts)."
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created",
+            "description": "True when it was made just now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "contact_id",
+          "created"
+        ],
+        "title": "MemoryTestPerson"
+      },
+      "MemoryTryBody": {
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "title": "Contact Id"
+          },
+          "recognised_by": {
+            "type": "string",
+            "enum": [
+              "usual_number",
+              "whatsapp_account",
+              "not_recognised"
+            ],
+            "title": "Recognised By",
+            "default": "usual_number"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "phone",
+                  "whatsapp"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "Pretend they passed the quick check.",
+            "default": false
+          },
+          "opener": {
+            "type": "string",
+            "enum": [
+              "hello",
+              "book",
+              "remember"
+            ],
+            "title": "Opener",
+            "description": "What they say first.",
+            "default": "hello"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contact_id"
+        ],
+        "title": "MemoryTryBody"
+      },
+      "MemoryTryResult": {
+        "properties": {
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply",
+            "description": "A sample first reply from the agent's own model; null when none could be made."
+          },
+          "unavailable": {
+            "type": "boolean",
+            "title": "Unavailable",
+            "description": "True when the model could not answer just now.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "MemoryTryResult"
       },
       "MenuExtracted": {
         "properties": {
@@ -87764,6 +89036,48 @@
           "ready"
         ],
         "title": "TeamAlertsWhatsApp"
+      },
+      "TestCallMemory": {
+        "properties": {
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id",
+            "description": "The contact to be. Leave out with `test_person: true`."
+          },
+          "test_person": {
+            "type": "boolean",
+            "title": "Test Person",
+            "description": "Be the agent's own test contact instead of a real one.",
+            "default": false
+          },
+          "recognised_by": {
+            "type": "string",
+            "enum": [
+              "usual_number",
+              "whatsapp_account",
+              "not_recognised"
+            ],
+            "title": "Recognised By",
+            "description": "How the agent recognises them.",
+            "default": "usual_number"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "Pretend they passed the quick check.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TestCallMemory"
       },
       "TestToolRequest": {
         "properties": {
@@ -102822,7 +104136,7 @@
                   "phone_masked": "+9715\u20268362",
                   "origin": "whatsapp",
                   "revision": 3,
-                  "tag": "VIP"
+                  "tag": "braces"
                 }
               }
             }
@@ -102896,7 +104210,7 @@
                   "phone_masked": "+9715\u20268362",
                   "origin": "whatsapp",
                   "revision": 3,
-                  "tag": "VIP"
+                  "tag": "braces"
                 }
               }
             }

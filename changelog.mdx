@@ -38,6 +38,19 @@ Kallabot is an AI agent platform for small businesses such as clinics, property 
   </Card>
 </CardGroup>
 
+<Update label="2026-12-12" description="Customer memory" tags={["Agents", "Contacts", "API"]} rss={{ title: "Customer memory", description: "Agents can remember returning callers and customers: their name, language, preferences and what they asked about, with owner controls, a review queue and forget." }}>
+  ## Remember returning callers
+
+  Agents can now greet people who come back and pick up where they left off. Turn it on in the agent's **Knowledge** step under **Remember returning callers** (**Remember returning customers** on chat-only agents). It is off until an owner or admin turns it on. See [Customer memory](/guides/customer-memory).
+
+  - **What it remembers:** a few short details per person (name, language, preferences, what they asked about, and optionally email, company, notes for your team and the contact fields you let agents fill in), kept on the person in **Contacts**. Never a transcript.
+  - **Review first or use it straight away**, and choose how much the agent brings up: quietly, by name, or picking up where you left off.
+  - **Needs extra care:** health, money, family and the reason for a visit stay locked until an owner unlocks each one and confirms the workspace is responsible for them.
+  - **To review** in **Contacts**: approve or ignore details the agent is unsure about, one by one or in bulk.
+  - **Memory used** on every call and chat, **Where this came from** on every detail, and **Forget** for one detail, one person or the whole workspace.
+  - **API and webhooks:** every setting and detail is in the API (making an agent remember more needs the new `contact:memory` scope), with the `contact.fact_proposed`, `contact.fact_changed` and `contact.memory_stop_requested` events.
+</Update>
+
 <Update label="2026-11-07" description="Personal API keys, SDKs, browser calls and billing" tags={["API", "Developers", "Security", "Billing"]} rss={{ title: "Personal API keys, SDKs, browser calls and billing", description: "Personal API keys, official TypeScript and Python SDKs, direct browser web calls, API transfers, IP allowlists, dated API versions, the knowledge API and billing." }}>
   ## Personal API keys
 

@@ -1,0 +1,82 @@
+---
+title: "Customer memory"
+description: "Let your agent greet people who come back and pick up where they left off."
+icon: "brain"
+---
+
+With memory on, your agent remembers a few short details about each person it talks to: their name, the language they prefer, how and when they like to be contacted, and what they asked about last time. The next time they call or write, the agent can greet them by name and ask how things went, the way a regular is greeted at their favourite takeaway.
+
+Memory is never a transcript. It is a handful of short details, kept on the person in **Contacts**, that you can see, correct and delete at any time.
+
+<Note>
+  Memory is **off** for every agent until an owner or admin turns it on. It needs **Contacts** to be on.
+</Note>
+
+## Turn it on
+
+1. Open your agent and go to the **Knowledge** step.
+2. Find **Remember returning callers** (or **Remember returning customers** on a chat-only agent).
+3. Switch it on. The first time, you're asked whether your business treats patients and to confirm you've read a short notice.
+
+Changes save as you make them and apply straight away. You don't need to publish.
+
+## How it starts
+
+- **Use it on calls** (or **on chats**): the agent learns from each conversation and uses what it learned from the next one.
+- **Review first**: the agent collects details for your team to approve and uses none of them yet. When you switch to **Use it**, you choose whether to keep everything that's waiting or only what you approve one by one.
+
+## What it remembers
+
+Pick the rows the agent may learn and use:
+
+- **Name**, **Language**, **Preferences** (how and when to reach them) and **What they asked about**.
+- **Company**, **Email address** (used to send them things, never read out) and **Notes for your team** (never read back to the person).
+- **Details you track**: the contact fields your team lets agents fill in. What the agent hears is only ever a suggestion until your team keeps it.
+
+Some things are **never remembered**: card and bank numbers, ID and passport numbers, passwords, codes and visa status. Details about other people are dropped.
+
+### Details that need extra care
+
+Health, money, family and the reason for a visit are **locked** by default. An owner can unlock each one, and must confirm that the workspace is responsible for keeping and using those details lawfully. Unlocked details are only mentioned after a quick check that the right person is on the line. Locking a row again can delete what agents learned under it; what your team entered stays.
+
+If your business treats patients, **What they asked about**, **Details you track** and **Picks up where you left off** stay off.
+
+## How it uses it
+
+- **Quietly**: uses their language and preferences, and never mentions it unless asked.
+- **Greets by name**: "Hi Fatima, good to hear from you again."
+- **Picks up where you left off**: also asks casually about what they wanted last time.
+
+Appointment details and follow-ups always need a quick **check** first on the phone, such as a birth date or reference your team entered, or a code sent on WhatsApp. Choose the check in the workspace rules under the same section.
+
+### Telling people about it
+
+- **Only if they ask**: the agent answers honestly when someone asks whether it remembers them.
+- **Once, when it uses a memory**: the agent says your sentence the first time it uses something it remembered. It is never in the greeting.
+
+### Keep an agent's memory separate
+
+Switch on **Keep this agent's memory separate** and the agent learns and uses only what it learned itself, plus what your team entered. Your other agents can't see it.
+
+## Check what it learned
+
+- Each person's details are on their profile in **Contacts**. Use the menu on a detail to see where it came from, mark it **Not right**, edit it or forget it.
+- Details the agent is unsure about wait in the **To review** tab in **Contacts**. Choose **Use it** or **Ignore**, one by one or many at once.
+- Every call and chat shows a **Memory used** line: what the agent was given at the start and what it added.
+
+## Forget
+
+- **Forget this detail** removes one detail.
+- **Forget what the agents remember** on a contact removes everything agents learned about that person and pauses memory for them. What your team entered stays.
+- Callers can say "forget me" at any time. The request shows up for your team.
+- **Delete what agents learned** in **Settings**, **Privacy** removes it for the whole workspace. You type a word to confirm.
+
+Learned details fade after the time you choose in the workspace rules (3, 6, 12 or 24 months).
+
+<Tip>
+  Turning memory off stops reading and learning at once. Nothing is deleted, so you can turn it back on later.
+</Tip>
+
+## For developers
+
+Everything above is also in the [API](/api-reference/introduction): the agent's memory settings, the workspace rules, the review queue, each contact's details, forgetting and exports. Changing settings that make an agent remember more needs the `contact:memory` scope. Webhooks tell you when a detail is proposed (`contact.fact_proposed`), when one changes (`contact.fact_changed`) and when someone asks to be forgotten (`contact.memory_stop_requested`).
