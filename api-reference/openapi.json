@@ -112,6 +112,10 @@
       "description": "Receive signed events when calls end, messages arrive and more; inspect and replay deliveries."
     },
     {
+      "name": "Settings",
+      "description": "The workspace's main settings and today's opening hours, in one read."
+    },
+    {
       "name": "Minutes",
       "description": "Read the workspace's minutes and move them between the pool and people."
     },
@@ -7767,6 +7771,124 @@
         ]
       }
     },
+    "/v1/workflows/today": {
+      "get": {
+        "tags": [
+          "Workflows"
+        ],
+        "summary": "Get workflows at a glance",
+        "description": "Returns each workflow with a plain sentence of what it does, how many times it ran today (`tz` cuts the day), its last run, the person an agent last ran it for, and what is broken or waiting: the step that failed, why, and how many runs failed since it last worked. `sentence` is `null` when a workflow's parts have no plain words. `last_run` looks at the newest 100 runs that worked and at problems of the last 14 days.\n\n**Scopes:** `workflow:read`",
+        "operationId": "getWorkflowsToday",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The viewer's IANA time zone.",
+              "default": "",
+              "title": "Tz"
+            },
+            "description": "The viewer's IANA time zone."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowsToday"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "workflow:read"
+        ]
+      }
+    },
     "/v1/workflows/connections": {
       "get": {
         "tags": [
@@ -10742,6 +10864,199 @@
           }
         },
         "description": "Returns calls newest first, with filters such as `agent_id`, `direction`, `lifecycle`, `outcome`, `since` and `until` (ISO timestamps with a timezone), `tags` and `has_recording`. Archived calls are left out unless `archived=true` or `all`; searching what was said with `q` needs `call:content`. Page with `limit` (up to 100) and `cursor`; `total` and `summary` count every match.\n\n**Scopes:** `call:read`",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "call:read"
+        ]
+      }
+    },
+    "/v1/calls/today": {
+      "get": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "List a day's calls, light",
+        "operationId": "listCallsToday",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The viewer's IANA time zone, e.g. `Europe/London`.",
+              "default": "",
+              "title": "Tz"
+            },
+            "description": "The viewer's IANA time zone, e.g. `Europe/London`."
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Another day (`YYYY-MM-DD`); leave out for today.",
+              "title": "Day"
+            },
+            "description": "Another day (`YYYY-MM-DD`); leave out for today."
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this agent's calls.",
+              "title": "Agent Id"
+            },
+            "description": "Only this agent's calls."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 500,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to 500, the default.",
+              "title": "Limit"
+            },
+            "description": "Up to 500, the default."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayCallPage"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Returns every call of one day in a small shape made for drawing the whole day: start, length, direction, outcome, whether it needs a look, the agent and the masked caller. Oldest first, up to 500 in one answer; page a busier day with `cursor`. `tz` cuts the day in your time zone and `day` picks another day. `agents` holds each agent once, and `totals` (first page only) counts the whole day.\n\n**Scopes:** `call:read`",
         "security": [
           {
             "apiKey": []
@@ -15986,6 +16301,25 @@
             }
           },
           {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "last_message",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`last_message`: add each person's last words and their channel.",
+              "title": "Include"
+            },
+            "description": "`last_message`: add each person's last words and their channel."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -16237,6 +16571,254 @@
         ],
         "x-required-scopes": [
           "contact:write"
+        ]
+      }
+    },
+    "/v1/contacts/letters": {
+      "get": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Get the address book's letters",
+        "operationId": "getContactLetters",
+        "parameters": [
+          {
+            "name": "under",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Open one letter: its two-letter starts.",
+              "title": "Under"
+            },
+            "description": "Open one letter: its two-letter starts."
+          },
+          {
+            "name": "segment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Segment Id"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Repeat for several: the contact needs all of them.",
+              "title": "Tag"
+            },
+            "description": "Repeat for several: the contact needs all of them."
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A stage id, or `none`.",
+              "title": "Stage"
+            },
+            "description": "A stage id, or `none`."
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A user id, `me` or `none`.",
+              "title": "Owner"
+            },
+            "description": "A user id, `me` or `none`."
+          },
+          {
+            "name": "has_phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Phone"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "archived",
+                "all"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "rules",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter rules as a JSON string.",
+              "title": "Rules"
+            },
+            "description": "Filter rules as a JSON string."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactLetters"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Returns how many contacts start with each letter and a `cursor` for each, so a long list can jump to H without loading A to G: send it to `GET /v1/contacts?sort=name` with the same filters. `under` opens one letter into its two-letter starts. Contacts with no name are counted in `unnamed`.\n\n**Scopes:** `contact:read`",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "contact:read"
         ]
       }
     },
@@ -22433,6 +23015,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ContactStageSeedResult"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "contact:manage"
+        ]
+      }
+    },
+    "/v1/contact-stages/order": {
+      "put": {
+        "tags": [
+          "Contacts"
+        ],
+        "summary": "Reorder the stages",
+        "description": "Saves the order of all your stages at once: send every stage's id, each once. Returns the stages in their new order. Requires `contact:manage`.\n\n**Scopes:** `contact:manage`",
+        "operationId": "orderContactStages",
+        "parameters": [
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactStageOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactStageOrder"
                 }
               }
             },
@@ -37163,6 +37863,559 @@
         ]
       }
     },
+    "/v1/numbers/activity": {
+      "get": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "List calls per number",
+        "description": "Returns calls today, calls in the last 30 days and the last call for every number in one read. `tz` cuts today in your time zone. The figures are `null` when the key can't see calls (`call:read`).\n\n**Scopes:** `number:read`",
+        "operationId": "listNumberActivity",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The viewer's IANA time zone; today is cut in it.",
+              "default": "",
+              "title": "Tz"
+            },
+            "description": "The viewer's IANA time zone; today is cut in it."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberActivityPage"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "number:read"
+        ]
+      }
+    },
+    "/v1/numbers/offices": {
+      "get": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "List who answers each office",
+        "description": "Returns each office with its opening hours, whether it is open now, and what a caller to its numbers meets once it is closed: an agent, a phone, a message they can leave, or nobody. Worked out from how each number is set up, closed days included. `after_closing` is `null` for an office with no opening hours.\n\n**Scopes:** `number:read`",
+        "operationId": "listOfficeCover",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeCoverPage"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "number:read"
+        ]
+      }
+    },
+    "/v1/numbers/lines/{number_id}/pause": {
+      "post": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "Pause a number",
+        "operationId": "pauseNumberLine",
+        "parameters": [
+          {
+            "name": "number_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "A unique key (a UUID works) for this request. Retrying with the same key returns the first answer instead of running twice."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberLine"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "description": "Stops answering this one number; its agent keeps answering everywhere else. Callers get what you chose for when the agent can't answer, and agents can't call out from the number either. Calls under way finish. The agent and options are kept for `resume`. Pausing a paused number changes nothing.\n\n**Scopes:** `number:write`",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "number:write"
+        ]
+      }
+    },
+    "/v1/numbers/lines/{number_id}/resume": {
+      "post": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "Resume a number",
+        "operationId": "resumeNumberLine",
+        "parameters": [
+          {
+            "name": "number_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "A unique key (a UUID works) for this request. Retrying with the same key returns the first answer instead of running twice."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberLine"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "description": "Answers a paused number again, with the agent and options it had. Returns `409` `number_suspended` when support paused it.\n\n**Scopes:** `number:write`",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "number:write"
+        ]
+      }
+    },
     "/v1/numbers/lines/{number_id}": {
       "get": {
         "tags": [
@@ -41299,6 +42552,111 @@
         ]
       }
     },
+    "/v1/settings/summary": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Get settings at a glance",
+        "operationId": "getSettingsSummary",
+        "parameters": [
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSummary"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Returns the main settings and today's opening hours in one read: people, credit, connected apps, what callers get when the agent can't answer, where agents may call, closed days, recordings and developer keys. Each part needs the scope of its own page and is `null` without it: `billing:read`, `workflow:read`, `call:read`, `apikey:read`, `webhook:read`. `you` and `alerts` are `null` for a workspace key.\n\n**Scopes:** `number:read`",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "number:read"
+        ]
+      }
+    },
     "/v1/billing/plans": {
       "get": {
         "tags": [
@@ -41679,6 +43037,111 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "billing:read"
+        ]
+      }
+    },
+    "/v1/billing/credit": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Get credit and how long it lasts",
+        "description": "Returns the credit left, what it stood at after the last money came in, and how many days it lasts at the pace of the last seven days (`null`, with the reason, when that can't be known honestly). `tried` lists who called or wrote while the credit was gone, as far as the key may see calls (`call:read`) and chats (`inbox:read`); refused calls are kept for 30 days.\n\n**Scopes:** `billing:read`",
+        "operationId": "getCredit",
+        "parameters": [
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditOut"
                 }
               }
             },
@@ -43232,7 +44695,7 @@
           "Billing"
         ],
         "summary": "Quote a phone number",
-        "description": "Returns what one more number of this `country` and `number_type` costs, before you buy it: `monthly` (integer minor units with `currency`, null when free), `due_now` (charged when it is bought: the rest of the current billing period, or a whole month when it starts a new one; 0 when free), `period_end`, `free`, `reason` (`first_number_free`, `monthly_fee` or `unknown_price`) and `requires_payment_method`. With `e164`, `payment_intent_id` is a payment already held for that number. On Brokerage and Enterprise the first number is free; every other number costs the carrier's monthly price plus 30% (never less than a small minimum margin), billed monthly. `twilio_cost` is always null. A key with `number:read` instead of `billing:read` also works.\n\n**Scopes:** `billing:read`",
+        "description": "Returns what one more number of this `country` and `number_type` costs, before you buy it: `monthly` (integer minor units with `currency`, null when free), `due_now` (charged when it is bought: the rest of the current billing period, or a whole month when it starts a new one; 0 when free), `period_end`, `free`, `reason` (`first_number_free`, `monthly_fee` or `unknown_price`) and `requires_payment_method`. With `e164`, `payment_intent_id` is a payment already held for that number. On Brokerage and Enterprise the first number is free; every other number costs the carrier's monthly price plus 30% (never less than a small minimum margin), billed monthly. `twilio_cost` is always null. `credit` says whether paid credit can pay instead, and `credit.promo` is free credit, which never pays for a number. `purchase_disabled` means buying is paused; `funded` means the team that runs this workspace pays, so no card or credit is needed. A key with `number:read` instead of `billing:read` also works.\n\n**Scopes:** `billing:read`",
         "operationId": "quoteNumber",
         "parameters": [
           {
@@ -43361,6 +44824,122 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "billing:read"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Quote several phone numbers",
+        "description": "Returns what up to 10 numbers bought together cost, in the order you will buy them: a line for each in `numbers` (the free first number included), and the totals `due_now` and `monthly` in integer minor units of `currency` (null when one has no price). `credit` says whether paid credit covers the whole order, and `renewal` says what pays the later months: always the card your subscription is billed to, whichever card pays today, or paid credit first for a number bought from credit. Nothing is bought or held. A key with `number:read` instead of `billing:read` also works, without the card in `renewal`.\n\n**Scopes:** `billing:read`",
+        "operationId": "quoteNumbers",
+        "parameters": [
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumberOrderQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberOrderQuoteOut"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           }
         },
         "security": [
@@ -44345,7 +45924,7 @@
           "Billing"
         ],
         "summary": "Pay with the saved card",
-        "description": "Charges the default card in one call. `{\"kind\": \"topup\", \"amount\"}` buys credit (minor units, $10 to $5,000; the server adds any bonus credit): it lands when `status` is `succeeded`. `{\"kind\": \"addon\", \"sku\"}` buys an add-on from `GET /v1/billing/addons` (the Launch package's credit lands when it succeeds; `409 not_available` for a workspace a partner resells). `{\"kind\": \"number\", \"country\", \"number_type\", \"e164\"}` holds today's price of a number (`authorized`): buy it with `POST /v1/numbers/purchase` and this `payment_intent_id`; the money is taken once the number is yours and released if it isn't. `requires_action` returns a `client_secret` for Stripe.js `handleNextAction` (3D Secure); `failed` says why in `error`. `402 payment_method_required` without a card. Send an `Idempotency-Key`.\n\n**Scopes:** `billing:write`",
+        "description": "Charges the default card in one call. `{\"kind\": \"topup\", \"amount\"}` buys credit (minor units, $10 to $5,000; the server adds any bonus credit): it lands when `status` is `succeeded`. `{\"kind\": \"addon\", \"sku\"}` buys an add-on from `GET /v1/billing/addons` (the Launch package's credit lands when it succeeds; `409 not_available` for a workspace a partner resells). `{\"kind\": \"number\", \"country\", \"number_type\", \"e164\"}` holds today's price of a number (`authorized`): buy it with `POST /v1/numbers/purchase` and this `payment_intent_id`; the money is taken once the number is yours and released if it isn't. Add `payment_method_id` to hold it on another saved card: it pays today's amount only, and the default card neither changes nor stops paying the later months. `requires_action` returns a `client_secret` for Stripe.js `handleNextAction` (3D Secure); `failed` says why in `error`. `402 payment_method_required` without a card. Send an `Idempotency-Key`.\n\n**Scopes:** `billing:write`",
         "operationId": "createCharge",
         "parameters": [
           {
@@ -51359,6 +52938,159 @@
         ]
       }
     },
+    "/v1/inbox/threads/{channel}/{thread_id}/take-over-and-send": {
+      "post": {
+        "tags": [
+          "Inbox"
+        ],
+        "summary": "Take a chat over and send",
+        "description": "Takes the chat from the agent (or a teammate) and sends your message, as one act. If the message is refused, whoever had the chat has it again and the error says `sent: no`. If the channel can't confirm it, the chat stays yours, the error is `502` `send_unknown` with `sent: unknown`, and you should check the chat before sending again. Every error after the chat was found carries `taken_over` and `thread`, the chat as it is now.\n\n**Needs a personal key** (`kbp_live_\u2026`): it acts as you.\n\n**Scopes:** `inbox:write`",
+        "operationId": "takeOverAndSend",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "A unique key (a UUID works) for this request. Retrying with the same key returns the first answer instead of running twice."
+          },
+          {
+            "name": "Kallabot-Version",
+            "in": "header",
+            "required": false,
+            "description": "The API version to answer as, a date (`YYYY-MM-DD`). Leave it out for the current version (`2026-11-07`). An unknown version is refused with 400 `unsupported_api_version`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-11-07"
+              ],
+              "example": "2026-11-07"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxSent"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests allowed per minute for this credential.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window is full again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote this when contacting support.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Kallabot-Version": {
+                "description": "The API version that answered this request.",
+                "schema": {
+                  "type": "string",
+                  "example": "2026-11-07"
+                }
+              },
+              "Kallabot-SDK-Warning": {
+                "description": "Sent when the SDK release that made the request is deprecated: what to upgrade to. The SDKs log it once.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "400": {
+            "$ref": "#/components/responses/UnsupportedApiVersion"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "426": {
+            "$ref": "#/components/responses/SdkVersionUnsupported"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "inbox:write"
+        ],
+        "x-requires-personal-key": true
+      }
+    },
     "/v1/inbox/threads/{channel}/{thread_id}/read": {
       "post": {
         "tags": [
@@ -56738,6 +58470,53 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Address"
+      },
+      "AfterClosing": {
+        "properties": {
+          "who": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "phone_then_agent",
+              "phone",
+              "message",
+              "nobody",
+              "no_number"
+            ],
+            "title": "Who",
+            "description": "What a caller meets once the office is closed: an agent, a phone and then an agent, only a phone, a message they can leave, nothing, or `no_number` when the office has none. With several numbers, the best of them."
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineAgent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for `agent` and `phone_then_agent`."
+          },
+          "same_for_all": {
+            "type": "boolean",
+            "title": "Same For All",
+            "description": "Every number of the office does the same."
+          },
+          "numbers": {
+            "items": {
+              "$ref": "#/components/schemas/OfficeNumberCover"
+            },
+            "type": "array",
+            "title": "Numbers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "who",
+          "same_for_all",
+          "numbers"
+        ],
+        "title": "AfterClosing"
       },
       "AgentCapabilities": {
         "properties": {
@@ -65225,6 +67004,18 @@
             ],
             "title": "Payment Intent Id"
           },
+          "payment_method_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method Id",
+            "description": "The card it is on, when Stripe says."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -65331,6 +67122,35 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CloseWebCallSessionRequest"
+      },
+      "ClosedRun": {
+        "properties": {
+          "first_day": {
+            "type": "string",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "title": "Last Day"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_day",
+          "last_day"
+        ],
+        "title": "ClosedRun"
       },
       "ClosureBody": {
         "properties": {
@@ -65669,6 +67489,31 @@
         "type": "object",
         "title": "ConnectBody"
       },
+      "ConnectedApp": {
+        "properties": {
+          "app": {
+            "type": "string",
+            "title": "App",
+            "description": "`google-calendar`, `slack`, \u2026"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working",
+            "description": "False when it has to be connected again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "app",
+          "name",
+          "working"
+        ],
+        "title": "ConnectedApp"
+      },
       "Contact": {
         "properties": {
           "id": {
@@ -65857,6 +67702,17 @@
               }
             ],
             "description": "What agents remember about this person, at a glance. Only on a list or a search, and null when nothing is remembered, nothing waits for review and memory is not paused. The details themselves are `GET /v1/contacts/{contact_id}/facts`."
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactLastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their last words, or the last said to them. Only with `include=last_message`; null when there is no call or chat with them that this caller may see."
           },
           "first_name": {
             "anyOf": [
@@ -68734,6 +70590,147 @@
         ],
         "title": "ContactImportRowsBody"
       },
+      "ContactLastMessage": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "description": "Where it was: `phone`, `web`, `whatsapp`, `messenger`, `instagram` or `tiktok`. A voice call on WhatsApp has `kind: call`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "chat"
+            ],
+            "title": "Kind"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "When it was said (a call: when the call last moved)."
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "customer",
+                  "agent",
+                  "team"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By",
+            "description": "Who said it; null with no `text`."
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Up to 280 characters. Null for a call with no words kept, or when this caller may not read what was said on calls."
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id",
+            "description": "Set for a call."
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id",
+            "description": "Set for a chat: its inbox thread."
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "kind"
+        ],
+        "title": "ContactLastMessage"
+      },
+      "ContactLetter": {
+        "properties": {
+          "letter": {
+            "type": "string",
+            "title": "Letter",
+            "description": "How the names start, lower case, accents folded away. Two characters with `under`."
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "cursor": {
+            "type": "string",
+            "title": "Cursor",
+            "description": "Send as `cursor` to `GET /v1/contacts?sort=name` with the same filters: the page starts at this letter."
+          }
+        },
+        "type": "object",
+        "required": [
+          "letter",
+          "count",
+          "cursor"
+        ],
+        "title": "ContactLetter"
+      },
+      "ContactLetters": {
+        "properties": {
+          "letters": {
+            "items": {
+              "$ref": "#/components/schemas/ContactLetter"
+            },
+            "type": "array",
+            "title": "Letters",
+            "description": "In the order the list sorts names. All of them in one answer."
+          },
+          "unnamed": {
+            "type": "integer",
+            "title": "Unnamed",
+            "description": "Contacts with no name; the list has them last."
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "letters",
+          "unnamed",
+          "total"
+        ],
+        "title": "ContactLetters"
+      },
       "ContactList": {
         "properties": {
           "id": {
@@ -70032,6 +72029,43 @@
         "title": "ContactStageList",
         "description": "A page of stages."
       },
+      "ContactStageOrder": {
+        "properties": {
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ContactStage"
+            },
+            "type": "array",
+            "title": "Stages",
+            "description": "Every stage in its new order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "stages"
+        ],
+        "title": "ContactStageOrder"
+      },
+      "ContactStageOrderBody": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids",
+            "description": "Every stage's id, each once, in the order you want."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "ContactStageOrderBody"
+      },
       "ContactStageRef": {
         "properties": {
           "id": {
@@ -70281,6 +72315,17 @@
               }
             ],
             "description": "What agents remember about this person, at a glance. Only on a list or a search, and null when nothing is remembered, nothing waits for review and memory is not paused. The details themselves are `GET /v1/contacts/{contact_id}/facts`."
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactLastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their last words, or the last said to them. Only with `include=last_message`; null when there is no call or chat with them that this caller may see."
           }
         },
         "type": "object",
@@ -72908,6 +74953,131 @@
         ],
         "title": "CreditExpiryOut"
       },
+      "CreditOut": {
+        "properties": {
+          "funded": {
+            "type": "boolean",
+            "title": "Funded",
+            "description": "Another team pays for this workspace: everything else is null."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available",
+            "description": "Credit left, minor units; below zero while the small grace is used."
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fine",
+                  "low",
+                  "empty",
+                  "stopped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "`empty`: at or below zero, still answering on the grace; `stopped`: nobody is answered."
+          },
+          "last_money_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no money ever came in, or the currency changed since."
+          },
+          "pace_per_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace Per Day",
+            "description": "Average a day over the last seven days, minor units."
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left",
+            "description": "Whole days at that pace; null when it can't be known honestly."
+          },
+          "days_left_unknown": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "funded",
+                  "no_use",
+                  "too_new",
+                  "over_a_year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left Unknown",
+            "description": "Why `days_left` is null: nothing used in seven days, under two days of use, or beyond a year."
+          },
+          "auto_topup": {
+            "type": "boolean",
+            "title": "Auto Topup",
+            "description": "Auto top-up is on and working, so credit refills by itself before it runs out."
+          },
+          "tried": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriedListOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who called or wrote while the credit was gone."
+          }
+        },
+        "type": "object",
+        "required": [
+          "funded",
+          "auto_topup"
+        ],
+        "title": "CreditOut"
+      },
       "CurrencyChoice": {
         "properties": {
           "currency": {
@@ -72976,6 +75146,318 @@
           "chats"
         ],
         "title": "CustomerHistory"
+      },
+      "DayAgent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "The agent's own saved face."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "image"
+        ],
+        "title": "DayAgent"
+      },
+      "DayCall": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The call's id (`call_\u2026`)."
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At",
+            "description": "When it started (ISO 8601)."
+          },
+          "talk_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Talk Ms",
+            "description": "How long they talked; null while it is live or when nobody answered."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "title": "Direction"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "web",
+              "whatsapp",
+              "messenger"
+            ],
+            "title": "Channel"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "ended"
+            ],
+            "title": "State"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "answered",
+                  "busy",
+                  "no_answer",
+                  "rejected",
+                  "abandoned",
+                  "provider_failed",
+                  "runtime_failed",
+                  "canceled",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "How it ended; null while it is live."
+          },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered",
+            "description": "Somebody picked up."
+          },
+          "needs_look": {
+            "type": "boolean",
+            "title": "Needs Look",
+            "description": "Flagged for review, or failed on our side and not yet reviewed: Home's own rule."
+          },
+          "test": {
+            "type": "boolean",
+            "title": "Test",
+            "description": "A test call."
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id",
+            "description": "Look it up in `agents`."
+          },
+          "caller": {
+            "$ref": "#/components/schemas/DayCaller"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "direction",
+          "channel",
+          "state",
+          "answered",
+          "needs_look",
+          "test",
+          "caller"
+        ],
+        "title": "DayCall"
+      },
+      "DayCallPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DayCall"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "The items on this page, in the list's order."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page. Null on the last page. Opaque: don't parse it."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "True when another page follows this one."
+          },
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "The day read (`YYYY-MM-DD`), in `timezone`."
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "The zone the day was cut in: `tz`, else the workspace's reporting zone, else UTC."
+          },
+          "from": {
+            "type": "string",
+            "title": "From",
+            "description": "The day's first instant."
+          },
+          "until": {
+            "type": "string",
+            "title": "Until",
+            "description": "The next day's first instant."
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/DayAgent"
+            },
+            "type": "array",
+            "title": "Agents",
+            "description": "The agents on this page's calls, once each."
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayTotals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The whole day, whatever the page. On the first page only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "has_more",
+          "day",
+          "timezone",
+          "from",
+          "until",
+          "agents"
+        ],
+        "title": "DayCallPage",
+        "description": "One day of calls, oldest first."
+      },
+      "DayCaller": {
+        "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "Masked. `Browser test call` or `Messenger user` where there is no number."
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Their name, if they gave it. Null without `call:content`."
+          }
+        },
+        "type": "object",
+        "title": "DayCaller"
+      },
+      "DayHours": {
+        "properties": {
+          "open": {
+            "type": "string",
+            "title": "Open",
+            "description": "`HH:MM`, the business's own clock."
+          },
+          "close": {
+            "type": "string",
+            "title": "Close",
+            "description": "`HH:MM`; at or before `open` means after midnight."
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "close"
+        ],
+        "title": "DayHours"
+      },
+      "DayTotals": {
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "live": {
+            "type": "integer",
+            "title": "Live"
+          },
+          "needs_look": {
+            "type": "integer",
+            "title": "Needs Look"
+          },
+          "talk_ms": {
+            "type": "integer",
+            "title": "Talk Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calls",
+          "live",
+          "needs_look",
+          "talk_ms"
+        ],
+        "title": "DayTotals"
       },
       "Deleted": {
         "properties": {
@@ -74883,6 +77365,50 @@
           "has_more"
         ],
         "title": "InboxNotePage"
+      },
+      "InboxSent": {
+        "properties": {
+          "sent": {
+            "type": "string",
+            "const": "yes",
+            "title": "Sent",
+            "description": "Always `yes` here. A message that did not go out is an error, whose body says `sent` (`no` or `unknown`), `taken_over` and the `thread` as it is now."
+          },
+          "taken_over": {
+            "type": "boolean",
+            "title": "Taken Over",
+            "description": "The chat is yours now."
+          },
+          "was_handled_by": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "human",
+              "you"
+            ],
+            "title": "Was Handled By",
+            "description": "Who had it before: the agent, a teammate, or you already."
+          },
+          "message": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Message",
+            "description": "The message as the thread shows it."
+          },
+          "thread": {
+            "$ref": "#/components/schemas/InboxThread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "taken_over",
+          "was_handled_by",
+          "message",
+          "thread"
+        ],
+        "title": "InboxSent",
+        "description": "The message went out and the chat is yours."
       },
       "InboxSettings": {
         "properties": {
@@ -77659,6 +80185,48 @@
         ],
         "title": "LineBundle"
       },
+      "LineCaller": {
+        "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "The other side, masked."
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "ISO 3166 alpha-2."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Their name, if they gave it. Null without `call:content`."
+          }
+        },
+        "type": "object",
+        "title": "LineCaller"
+      },
       "LineForward": {
         "properties": {
           "line": {
@@ -77678,6 +80246,70 @@
           "forward_to"
         ],
         "title": "LineForward"
+      },
+      "LineLastCall": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The call id."
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At",
+            "description": "ISO 8601."
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction",
+            "description": "`inbound` or `outbound`."
+          },
+          "talk_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Talk Ms"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "How it ended, or where it is while live."
+          },
+          "caller": {
+            "$ref": "#/components/schemas/LineCaller"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineAgent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who was on it, with their own saved face."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "direction",
+          "caller"
+        ],
+        "title": "LineLastCall"
       },
       "LineRouting": {
         "properties": {
@@ -79585,6 +82217,46 @@
         ],
         "title": "Money"
       },
+      "MoneyInOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "title": "At",
+            "description": "When it came in (ISO 8601)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "plan_grant",
+              "monthly_allowance",
+              "adjustment",
+              "promo",
+              "staff"
+            ],
+            "title": "Kind",
+            "description": "`purchase` (a top-up), `plan_grant` (the plan's credit), `promo` (free credit), `staff` or `adjustment` (added by support), `monthly_allowance`."
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added",
+            "description": "What came in, bonus credit with it, minor units."
+          },
+          "balance_after": {
+            "type": "integer",
+            "title": "Balance After",
+            "description": "What the balance stood at right after, minor units. `available` over this is how full the credit still is."
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "added",
+          "balance_after"
+        ],
+        "title": "MoneyInOut"
+      },
       "MonitorGrant": {
         "properties": {
           "path": {
@@ -79758,6 +82430,95 @@
         ],
         "title": "NoteRequest"
       },
+      "NumberActivity": {
+        "properties": {
+          "number_id": {
+            "type": "string",
+            "title": "Number Id",
+            "description": "The line's `id` in `GET /v1/numbers/lines`."
+          },
+          "calls_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls Today",
+            "description": "In and out, tests too, as the calls list counts. Null when you may not see calls."
+          },
+          "calls_30_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls 30 Days"
+          },
+          "last_call": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineLastCall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when there never was one, or you may not see it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number_id"
+        ],
+        "title": "NumberActivity"
+      },
+      "NumberActivityPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NumberActivity"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "The items on this page, in the list's order."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page. Null on the last page. Opaque: don't parse it."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "True when another page follows this one."
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "The zone today was cut in."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "has_more",
+          "timezone"
+        ],
+        "title": "NumberActivityPage"
+      },
       "NumberAvailability": {
         "properties": {
           "data": {
@@ -79854,6 +82615,19 @@
             "type": "string",
             "pattern": "^\\+[1-9][0-9]{7,14}$",
             "title": "E164"
+          },
+          "payment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(pm|card|src)_[A-Za-z0-9]{1,250}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method Id",
+            "description": "Pay today's amount with this saved card (`GET /v1/billing/payment-methods`) instead of the default one. The default doesn't change, and it still pays the later months. A payment already waiting for this number on another card is given back first."
           }
         },
         "additionalProperties": false,
@@ -80004,14 +82778,32 @@
             "title": "Available",
             "description": "Paid credit available, minor units (free credit to try never counts)."
           },
+          "promo": {
+            "type": "integer",
+            "title": "Promo",
+            "description": "Free credit to try the workspace also has, minor units of `wallet_currency`. It pays for calls and chats only, never for a number.",
+            "default": 0
+          },
           "amount": {
             "type": "integer",
             "title": "Amount",
-            "description": "What paying from credit takes now: a month, minor units of `currency`."
+            "description": "What paying from credit takes now: a month, minor units of `currency`. For several numbers, a month of each one that isn't free."
           },
           "currency": {
             "type": "string",
             "title": "Currency"
+          },
+          "wallet_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Currency",
+            "description": "The currency the workspace's credit is held in (`available` and `promo`). When it isn't `currency`, credit can't pay."
           },
           "can_pay": {
             "type": "boolean",
@@ -80027,6 +82819,42 @@
           "can_pay"
         ],
         "title": "NumberCreditOut"
+      },
+      "NumberHoldOut": {
+        "properties": {
+          "payment_intent_id": {
+            "type": "string",
+            "title": "Payment Intent Id"
+          },
+          "payment_method_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method Id",
+            "description": "The card it is on; null when Stripe didn't answer."
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "What it takes when the number is bought, minor units of `currency`. This, not `due_now`, is charged when it is used."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_intent_id",
+          "amount",
+          "currency"
+        ],
+        "title": "NumberHoldOut"
       },
       "NumberLine": {
         "properties": {
@@ -80116,6 +82944,12 @@
             "type": "string",
             "title": "State Detail",
             "description": "The state in plain words."
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "description": "Paused with `POST /v1/numbers/lines/{number_id}/pause`: nobody answers it. Callers get what you chose for when the agent can't answer.",
+            "default": false
           },
           "failure": {
             "anyOf": [
@@ -80573,8 +83407,246 @@
         ],
         "title": "NumberOrderPage"
       },
+      "NumberOrderQuoteOut": {
+        "properties": {
+          "purchase_disabled": {
+            "type": "boolean",
+            "title": "Purchase Disabled",
+            "description": "Numbers can't be bought right now, whatever is paid (`409 purchase_disabled` when tried). Ones saved for after approval still can be.",
+            "default": false
+          },
+          "funded": {
+            "type": "boolean",
+            "title": "Funded",
+            "description": "Another team (an agency or partner that runs this workspace) pays: no card or credit of this workspace is used. Buy with no payment at all.",
+            "default": false
+          },
+          "funded_can_pay": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funded Can Pay",
+            "description": "Only when `funded`: whether that team's balance covers it right now. Null when there is no price yet."
+          },
+          "numbers": {
+            "items": {
+              "$ref": "#/components/schemas/NumberQuoteLineOut"
+            },
+            "type": "array",
+            "title": "Numbers",
+            "description": "One per number asked, in the same order."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "due_now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Now",
+            "description": "Charged today for all of them with a card, minor units; each number is its own payment. Null when one has no price."
+          },
+          "monthly": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly",
+            "description": "All of them a month, minor units; null when one has no price."
+          },
+          "requires_payment_method": {
+            "type": "boolean",
+            "title": "Requires Payment Method",
+            "description": "Something isn't free, no card is saved, and paid credit doesn't cover the order."
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberCreditOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Paying the whole order from paid credit instead. Null when all free, unpriced or `funded`."
+          },
+          "renewal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberRenewalOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when all free, or `funded`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "numbers",
+          "currency",
+          "due_now",
+          "monthly",
+          "requires_payment_method",
+          "credit",
+          "renewal"
+        ],
+        "title": "NumberOrderQuoteOut"
+      },
+      "NumberOrderQuoteRequest": {
+        "properties": {
+          "numbers": {
+            "items": {
+              "$ref": "#/components/schemas/NumberToQuote"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Numbers",
+            "description": "In the order they will be bought: a free number is the first one."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "numbers"
+        ],
+        "title": "NumberOrderQuoteRequest"
+      },
+      "NumberQuoteLineOut": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "number_type": {
+            "type": "string",
+            "title": "Number Type"
+          },
+          "e164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E164"
+          },
+          "free": {
+            "type": "boolean",
+            "title": "Free"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "first_number_free",
+              "founders_offer",
+              "monthly_fee",
+              "unknown_price"
+            ],
+            "title": "Reason"
+          },
+          "monthly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due_now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Now",
+            "description": "Charged today with a card. 0 when free; null without a price."
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End",
+            "description": "When the part paid today ends; monthly after that."
+          },
+          "held": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberHoldOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "country",
+          "number_type",
+          "free",
+          "reason",
+          "monthly",
+          "due_now",
+          "period_end"
+        ],
+        "title": "NumberQuoteLineOut"
+      },
       "NumberQuoteOut": {
         "properties": {
+          "purchase_disabled": {
+            "type": "boolean",
+            "title": "Purchase Disabled",
+            "description": "Numbers can't be bought right now, whatever is paid (`409 purchase_disabled` when tried). Ones saved for after approval still can be.",
+            "default": false
+          },
+          "funded": {
+            "type": "boolean",
+            "title": "Funded",
+            "description": "Another team (an agency or partner that runs this workspace) pays: no card or credit of this workspace is used. Buy with no payment at all.",
+            "default": false
+          },
+          "funded_can_pay": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funded Can Pay",
+            "description": "Only when `funded`: whether that team's balance covers it right now. Null when there is no price yet."
+          },
           "monthly": {
             "anyOf": [
               {
@@ -80662,6 +83734,17 @@
             "title": "Payment Intent Id",
             "description": "With `e164`: a payment already authorised for this number and not used yet."
           },
+          "held": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NumberHoldOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same payment, with its card and amount."
+          },
           "credit": {
             "anyOf": [
               {
@@ -80682,6 +83765,39 @@
           "requires_payment_method"
         ],
         "title": "NumberQuoteOut"
+      },
+      "NumberRenewalOut": {
+        "properties": {
+          "has_card": {
+            "type": "boolean",
+            "title": "Has Card",
+            "description": "A default card is saved. Without one, no card can pay for a number."
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewalCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The card billed each later month, whichever card pays today. Null without `billing:read`, without a card, or when Stripe didn't answer."
+          },
+          "from_credit": {
+            "type": "boolean",
+            "title": "From Credit",
+            "description": "For numbers bought from credit: true, later months come from paid credit while it covers them, then from the card; false, from the card."
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_card",
+          "card",
+          "from_credit"
+        ],
+        "title": "NumberRenewalOut",
+        "description": "What pays the months after today's."
       },
       "NumberRequest": {
         "properties": {
@@ -80875,6 +83991,45 @@
         ],
         "title": "NumberRequestPage"
       },
+      "NumberToQuote": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country"
+          },
+          "number_type": {
+            "type": "string",
+            "enum": [
+              "local",
+              "mobile",
+              "national",
+              "toll_free"
+            ],
+            "title": "Number Type"
+          },
+          "e164": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{7,14}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E164",
+            "description": "The exact number: also says if a payment is already waiting for it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "country",
+          "number_type"
+        ],
+        "title": "NumberToQuote"
+      },
       "NumberTypeOffer": {
         "properties": {
           "type": {
@@ -81025,6 +84180,150 @@
         "title": "OfferOut",
         "description": "The Founders offer for this workspace (billing/catalog.py `FOUNDERS_OFFER`)."
       },
+      "OfficeCover": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "description": "The main office."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "IANA zone."
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/OfficeWindow"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours",
+            "description": "By day (`mon`\u2026`sun`); a day left out is closed. Null when none are set."
+          },
+          "open_now": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Now",
+            "description": "Null when no hours are set. Closed days count as closed."
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At",
+            "description": "While open: when it closes (ISO 8601)."
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At",
+            "description": "When it opens next (ISO 8601)."
+          },
+          "today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficeWindow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Today's hours; null when closed today or no hours are set."
+          },
+          "after_closing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AfterClosing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no hours are set or it never closes: there is no after closing."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_default"
+        ],
+        "title": "OfficeCover"
+      },
+      "OfficeCoverPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OfficeCover"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "The items on this page, in the list's order."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page. Null on the last page. Opaque: don't parse it."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "True when another page follows this one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "has_more"
+        ],
+        "title": "OfficeCoverPage"
+      },
       "OfficeHours": {
         "properties": {
           "schedule": {
@@ -81077,6 +84376,73 @@
         },
         "type": "object",
         "title": "OfficeHoursOut"
+      },
+      "OfficeNumberCover": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The number id."
+          },
+          "e164": {
+            "type": "string",
+            "title": "E164"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "phone_then_agent",
+              "phone",
+              "message",
+              "nobody"
+            ],
+            "title": "Who"
+          },
+          "agent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineAgent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for `agent` and `phone_then_agent`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "e164",
+          "label",
+          "who"
+        ],
+        "title": "OfficeNumberCover"
+      },
+      "OfficeWindow": {
+        "properties": {
+          "open": {
+            "type": "string",
+            "title": "Open",
+            "description": "`HH:MM`, the office's own clock."
+          },
+          "close": {
+            "type": "string",
+            "title": "Close",
+            "description": "`HH:MM`; at or before `open` means after midnight."
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "close"
+        ],
+        "title": "OfficeWindow"
       },
       "OpeningHours": {
         "properties": {
@@ -84491,6 +87857,102 @@
         "type": "object",
         "title": "RenameToolCredential"
       },
+      "RenewalCardOut": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last4"
+          },
+          "exp_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exp Month"
+          },
+          "exp_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exp Year"
+          },
+          "wallet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "brand",
+          "last4",
+          "exp_month",
+          "exp_year",
+          "wallet"
+        ],
+        "title": "RenewalCardOut"
+      },
+      "ReplyBody": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ReplyBody"
+      },
       "ResultsOut": {
         "properties": {
           "people": {
@@ -85302,6 +88764,32 @@
         ],
         "title": "SeatsOut"
       },
+      "SentencePart": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Plain words: `When a call ends`, `create event in Google Calendar`."
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App",
+            "description": "The app's short name (`google-calendar`), for its mark."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SentencePart"
+      },
       "ServiceAddress": {
         "properties": {
           "street": {
@@ -85633,6 +89121,653 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SetCallerNumber"
+      },
+      "SettingsAlerts": {
+        "properties": {
+          "on": {
+            "type": "integer",
+            "title": "On",
+            "description": "How many kinds of news reach you. 0 when no channel is on."
+          },
+          "of": {
+            "type": "integer",
+            "title": "Of",
+            "description": "How many kinds your role can be told about."
+          },
+          "channels": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "whatsapp"
+              ]
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "quiet_hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsQuietHours"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "of",
+          "channels"
+        ],
+        "title": "SettingsAlerts"
+      },
+      "SettingsApps": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectedApp"
+            },
+            "type": "array",
+            "title": "Apps",
+            "description": "Each app once, A to Z."
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "False when the Workflows server didn't answer in time: there may be more."
+          }
+        },
+        "type": "object",
+        "required": [
+          "apps",
+          "complete"
+        ],
+        "title": "SettingsApps"
+      },
+      "SettingsAway": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "enum": [
+              "phone_rings",
+              "call_back",
+              "message",
+              "busy_tone"
+            ],
+            "title": "First",
+            "description": "What a caller meets first when the agent can't answer."
+          },
+          "steps": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ring",
+                "callback",
+                "voicemail"
+              ]
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Everything tried, in order."
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen",
+            "description": "False while nobody has changed the standard choice."
+          },
+          "phones": {
+            "type": "integer",
+            "title": "Phones",
+            "description": "Phones on the list to ring."
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "steps",
+          "chosen",
+          "phones"
+        ],
+        "title": "SettingsAway"
+      },
+      "SettingsBilling": {
+        "properties": {
+          "funded": {
+            "type": "boolean",
+            "title": "Funded",
+            "description": "Another team pays: no amounts."
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available",
+            "description": "Credit left, minor units."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fine",
+                  "low",
+                  "empty",
+                  "stopped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "funded"
+        ],
+        "title": "SettingsBilling"
+      },
+      "SettingsCanRing": {
+        "properties": {
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries",
+            "description": "Where your agents may call (ISO 3166-1 alpha-2)."
+          },
+          "chosen": {
+            "type": "boolean",
+            "title": "Chosen",
+            "description": "False: the standard, your own country and your numbers' countries."
+          }
+        },
+        "type": "object",
+        "required": [
+          "countries",
+          "chosen"
+        ],
+        "title": "SettingsCanRing"
+      },
+      "SettingsClosed": {
+        "properties": {
+          "today": {
+            "type": "boolean",
+            "title": "Today"
+          },
+          "dates": {
+            "type": "integer",
+            "title": "Dates",
+            "description": "Closed days on the list, past ones too."
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedRun"
+            },
+            "type": "array",
+            "title": "Upcoming",
+            "description": "The next three within a year, soonest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "dates",
+          "upcoming"
+        ],
+        "title": "SettingsClosed"
+      },
+      "SettingsDevelopers": {
+        "properties": {
+          "api_keys": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Keys",
+            "description": "Working workspace keys. Null without `apikey:read`."
+          },
+          "webhooks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhooks",
+            "description": "Null without `webhook:read`. The ones Workflows made for itself are not counted."
+          },
+          "webhooks_off": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhooks Off",
+            "description": "How many of them are switched off."
+          }
+        },
+        "type": "object",
+        "title": "SettingsDevelopers"
+      },
+      "SettingsFront": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The business's name."
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "office": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Office",
+            "description": "The main office, whose clock and hours these are."
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "IANA zone."
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/DayHours"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours",
+            "description": "Opening hours by day (`mon`\u2026`sun`; a day left out is closed). Null when none are set."
+          },
+          "today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Today's hours. Null when closed today, or when no hours are set."
+          },
+          "open_now": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Now",
+            "description": "Null when no hours are set: nobody told us."
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At",
+            "description": "When it closes, while it is open (ISO 8601)."
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At",
+            "description": "When it opens next (ISO 8601), closed days skipped."
+          },
+          "closed_today": {
+            "type": "boolean",
+            "title": "Closed Today",
+            "description": "Today is one of the closed days."
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason",
+            "description": "Why, when the closed day says so."
+          }
+        },
+        "type": "object",
+        "required": [
+          "closed_today"
+        ],
+        "title": "SettingsFront"
+      },
+      "SettingsPeople": {
+        "properties": {
+          "members": {
+            "type": "integer",
+            "title": "Members"
+          },
+          "invited": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invited",
+            "description": "Open invitations. Null unless you are an owner or admin."
+          },
+          "asking_to_join": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asking To Join",
+            "description": "People asking to come in. Null unless you are an owner or admin."
+          }
+        },
+        "type": "object",
+        "required": [
+          "members"
+        ],
+        "title": "SettingsPeople"
+      },
+      "SettingsQuietHours": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "SettingsQuietHours"
+      },
+      "SettingsRecordings": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On",
+            "description": "Calls may be recorded in this workspace."
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Days a recording is kept."
+          },
+          "transcript_days": {
+            "type": "integer",
+            "title": "Transcript Days",
+            "description": "Days the words are kept."
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "days",
+          "transcript_days"
+        ],
+        "title": "SettingsRecordings"
+      },
+      "SettingsSummary": {
+        "properties": {
+          "front": {
+            "$ref": "#/components/schemas/SettingsFront"
+          },
+          "you": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsYou"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a workspace key: there is no person behind it."
+          },
+          "people": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsPeople"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsBilling"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `billing:read`, and for a person whose role doesn't open Billing."
+          },
+          "connected_apps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsApps"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `workflow:read`."
+          },
+          "alerts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAlerts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choices. Null for a workspace key."
+          },
+          "when_away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsAway"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `number:read`."
+          },
+          "can_ring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsCanRing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `number:read`."
+          },
+          "closed_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsClosed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `number:read`."
+          },
+          "recordings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsRecordings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `call:read`."
+          },
+          "developers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsDevelopers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without `apikey:read` or `webhook:read`."
+          },
+          "read_at": {
+            "type": "string",
+            "title": "Read At",
+            "description": "When this was read (ISO 8601)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "front",
+          "read_at"
+        ],
+        "title": "SettingsSummary"
+      },
+      "SettingsYou": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "SettingsYou"
       },
       "SharedFrom": {
         "properties": {
@@ -91887,6 +96022,141 @@
         ],
         "title": "TransferRequested"
       },
+      "TriedListOut": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "title": "Since",
+            "description": "Counted from here: the last money in while credit is gone, else 30 days ago."
+          },
+          "calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls",
+            "description": "Refused calls. Null when you may not see the workspace's calls."
+          },
+          "chats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chats",
+            "description": "Chats left unanswered. Null when you may not see its chats."
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/TriedOut"
+            },
+            "type": "array",
+            "title": "People",
+            "description": "The newest 50, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "people"
+        ],
+        "title": "TriedListOut"
+      },
+      "TriedOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "call",
+              "chat"
+            ],
+            "title": "Kind"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "description": "`phone`, `whatsapp`, `messenger`, `instagram`, `tiktok` or `web`."
+          },
+          "at": {
+            "type": "string",
+            "title": "At",
+            "description": "When (ISO 8601); a chat: its newest unanswered message."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "A chat customer's name, when known."
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "The caller's number, masked; a chat customer's number."
+          },
+          "on_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Number",
+            "description": "A call: which of your numbers they rang."
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id",
+            "description": "A chat: its inbox thread."
+          },
+          "got": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "nothing",
+              "answered_later"
+            ],
+            "title": "Got",
+            "description": "`voicemail`: they could leave a message; `answered_later`: somebody has written to them since."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "channel",
+          "at",
+          "got"
+        ],
+        "title": "TriedOut"
+      },
       "TrunkFields": {
         "properties": {
           "name": {
@@ -94371,12 +98641,12 @@
           "auto_reply_enabled": {
             "type": "boolean",
             "title": "Auto Reply Enabled",
-            "description": "The agent replies by itself."
+            "description": "The agent answers here. Off pauses the whole website: no replies and no voice calls (messages wait in the inbox); `voice_enabled` is kept."
           },
           "voice_enabled": {
             "type": "boolean",
             "title": "Voice Enabled",
-            "description": "Visitors can start a voice call."
+            "description": "Visitors can start a voice call, while the agent answers here."
           },
           "limits": {
             "additionalProperties": true,
@@ -95997,6 +100267,56 @@
         "type": "object",
         "title": "WorkflowAgentTool"
       },
+      "WorkflowBroken": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step",
+            "description": "The step that failed, by its name on the canvas."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why, in plain words."
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "The newest failure."
+          },
+          "not_done": {
+            "type": "integer",
+            "title": "Not Done",
+            "description": "Runs that failed since it last worked: what did not happen and was not retried."
+          }
+        },
+        "type": "object",
+        "required": [
+          "not_done"
+        ],
+        "title": "WorkflowBroken"
+      },
       "WorkflowConnection": {
         "properties": {
           "id": {
@@ -96207,6 +100527,131 @@
         ],
         "title": "WorkflowDraftOut"
       },
+      "WorkflowGlance": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Status"
+          },
+          "sentence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowSentence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when its parts have no plain words: show `name`."
+          },
+          "apps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Apps"
+          },
+          "runs_today": {
+            "type": "integer",
+            "title": "Runs Today",
+            "description": "Real runs today, not tests from the canvas."
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowLastRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when it hasn't run lately (see `getWorkflowsToday`)."
+          },
+          "last_person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowPerson"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who it last ran for. Only for a workflow an agent runs."
+          },
+          "broken": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowBroken"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when its last finished run worked."
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "description": "Runs queued, running or paused now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "apps",
+          "runs_today",
+          "waiting"
+        ],
+        "title": "WorkflowGlance"
+      },
+      "WorkflowLastRun": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "running",
+              "queued",
+              "paused",
+              "timed_out",
+              "cancelled",
+              "unknown"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "WorkflowLastRun"
+      },
       "WorkflowMcpServer": {
         "properties": {
           "server_url": {
@@ -96364,6 +100809,70 @@
         ],
         "title": "WorkflowPage",
         "description": "A page of workflows."
+      },
+      "WorkflowPerson": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Null when we don't know it, or you may not see it."
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "Masked, for a call."
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "channel"
+        ],
+        "title": "WorkflowPerson"
       },
       "WorkflowRun": {
         "properties": {
@@ -96532,6 +101041,39 @@
         ],
         "title": "WorkflowRunPage",
         "description": "A page of workflow runs, newest first."
+      },
+      "WorkflowSentence": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The whole sentence."
+          },
+          "when": {
+            "$ref": "#/components/schemas/SentencePart"
+          },
+          "then": {
+            "items": {
+              "$ref": "#/components/schemas/SentencePart"
+            },
+            "type": "array",
+            "title": "Then",
+            "description": "One or two steps."
+          },
+          "more": {
+            "type": "integer",
+            "title": "More",
+            "description": "Steps after those."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "when",
+          "then",
+          "more"
+        ],
+        "title": "WorkflowSentence"
       },
       "WorkflowTemplate": {
         "properties": {
@@ -96704,6 +101246,47 @@
           "kind"
         ],
         "title": "WorkflowTrigger"
+      },
+      "WorkflowsToday": {
+        "properties": {
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowGlance"
+            },
+            "type": "array",
+            "title": "Workflows",
+            "description": "Up to 300, in the order of `GET /v1/workflows/flows`."
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "The zone today was cut in."
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "False with more than 300 workflows."
+          },
+          "runs_today_complete": {
+            "type": "boolean",
+            "title": "Runs Today Complete",
+            "description": "False with more than 500 runs today: `runs_today` is then at least that many."
+          },
+          "trouble_complete": {
+            "type": "boolean",
+            "title": "Trouble Complete",
+            "description": "False with more than 100 failed or waiting runs in 14 days: those counts are at least."
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflows",
+          "timezone",
+          "complete",
+          "runs_today_complete",
+          "trouble_complete"
+        ],
+        "title": "WorkflowsToday"
       },
       "WorkspaceMemoryRules": {
         "properties": {
